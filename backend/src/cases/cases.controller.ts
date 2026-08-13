@@ -28,13 +28,13 @@ export class CasesController {
     return this.cases.createManual(dto);
   }
 
-  // Botao "Gerar Dossie": cria o shell na hora e devolve o id, narrativa roda em background.
-  // Front deve dar subscribe em `case:${id}` no socket pra acompanhar CASE_GENERATING -> CASE_READY.
+  // "Generate Case" button: creates the shell right away and returns the id, narrative runs in the background.
+  // Front should subscribe to `case:${id}` on the socket to follow CASE_GENERATING -> CASE_READY.
   @Post('simulate')
   @HttpCode(HttpStatus.ACCEPTED)
   async simulate() {
     const shell = await this.cases.createShell({
-      title: 'Dossie em elaboracao...',
+      title: 'Case file in progress...',
       sector: '',
       crimeType: '',
       origin: CaseOrigin.SIMULATION,

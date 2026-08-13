@@ -13,9 +13,9 @@ export class CreateEvidenceDto {
   @IsString()
   sourceRole?: string;
 
-  // Para TEXT: o texto direto.
-  // Para AUDIO: o texto que sera falado pelo ECHO quando processado.
-  // Para IMAGE: uma descricao/contexto pra gerar o laudo.
+  // For TEXT: the text itself.
+  // For AUDIO: the text that will be spoken by ECHO once processed.
+  // For IMAGE: a description/context to generate the report from.
   @IsString()
   @MinLength(3)
   content: string;

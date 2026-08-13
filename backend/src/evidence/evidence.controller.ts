@@ -18,8 +18,8 @@ export class EvidenceController {
     return this.evidence.findByCase(caseId);
   }
 
-  // Upload manual de evidencia (fluxo "caso real", fora do simulador).
-  // TEXT/IMAGE ja nascem prontas pra indexar; AUDIO fica RAW ate o usuario rodar o ECHO.
+  // Manual evidence upload ("real case" flow, outside the simulator).
+  // TEXT/IMAGE are ready to index right away; AUDIO stays RAW until the user runs ECHO.
   @Post()
   async create(@Param('caseId') caseId: string, @Body() dto: CreateEvidenceDto) {
     const isAudio = dto.kind === EvidenceKind.AUDIO;
@@ -41,7 +41,7 @@ export class EvidenceController {
     return created;
   }
 
-  // Aciona o ECHO manualmente pra uma evidencia de audio especifica ("se sentir o detetive").
+  // Manually triggers ECHO for a specific audio evidence ("feel like a detective").
   @Post(':evidenceId/echo')
   @HttpCode(HttpStatus.ACCEPTED)
   async runEcho(@Param('evidenceId') evidenceId: string) {

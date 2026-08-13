@@ -47,7 +47,7 @@ export class GenerationProcessor extends WorkerHost {
 
       let inconsistencyEvidenceId: string | null = null;
 
-      // Testemunhas alternam TEXT/AUDIO pra popular os dois tipos de evidencia com depoimento
+      // Witnesses alternate TEXT/AUDIO to populate both evidence types with testimony
       for (let i = 0; i < narrative.testimonies.length; i++) {
         const t = narrative.testimonies[i];
         const kind = i % 2 === 0 ? EvidenceKind.TEXT : EvidenceKind.AUDIO;
@@ -65,15 +65,15 @@ export class GenerationProcessor extends WorkerHost {
 
         if (t.hasPlantedInconsistency) inconsistencyEvidenceId = created.id;
 
-        // TEXT ja pode indexar direto; AUDIO so quando o usuario rodar o ECHO manualmente.
+        // TEXT can be indexed right away; AUDIO only after the user manually runs ECHO.
         if (kind === EvidenceKind.TEXT) {
           await this.indexingQueue.add('index-evidence', { evidenceId: created.id });
         }
       }
 
-      // Evidencia de imagem: laudo gerado direto, sem etapa manual (RETINA e so flavor visual no front).
+      // Image evidence: report generated directly, no manual step (RETINA is just visual flavor on the front).
       const imageDescription = await this.gemini.generateImageDescription(
-        `${skeleton.crimeType} em ${skeleton.sector}`,
+        `${skeleton.crimeType} in ${skeleton.sector}`,
       );
       const imageEvidence = await this.evidence.create({
         caseId,
@@ -89,7 +89,7 @@ export class GenerationProcessor extends WorkerHost {
 
       this.events.emitCaseUpdate(caseId, 'CASE_READY', { title: narrative.title });
     } catch (err) {
-      this.logger.error(`Falha gerando caso ${caseId}`, err as Error);
+      this.logger.error(`Failed generating case ${caseId}`, err as Error);
       this.events.emitCaseUpdate(caseId, 'FAILED', { error: (err as Error).message });
       throw err;
     }

@@ -31,7 +31,7 @@ export class EchoProcessor extends WorkerHost {
       | undefined;
 
     if (!pendingText) {
-      throw new Error(`Evidencia ${evidenceId} nao tem pendingText pra sintetizar.`);
+      throw new Error(`Evidence ${evidenceId} has no pendingText to synthesize.`);
     }
 
     await this.evidence.updateStatus(evidenceId, EvidenceStatus.TRANSCRIBING);
@@ -44,10 +44,10 @@ export class EchoProcessor extends WorkerHost {
       await this.evidence.updateContent(evidenceId, transcript, EvidenceStatus.TRANSCRIBED);
       this.events.emitEvidenceUpdate(item.caseId, evidenceId, 'ECHO_DONE', { transcript });
 
-      // Transcricao pronta -> indexa automaticamente, sem acao manual (nao ha decisao de investigador aqui).
+      // Transcription ready -> index automatically, no manual action (no investigator decision here).
       await this.indexingQueue.add('index-evidence', { evidenceId });
     } catch (err) {
-      this.logger.error(`ECHO falhou pra evidencia ${evidenceId}`, err as Error);
+      this.logger.error(`ECHO failed for evidence ${evidenceId}`, err as Error);
       await this.evidence.updateStatus(evidenceId, EvidenceStatus.FAILED);
       this.events.emitEvidenceUpdate(item.caseId, evidenceId, 'FAILED', {
         error: (err as Error).message,

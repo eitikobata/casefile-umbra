@@ -27,7 +27,7 @@ export class IndexingProcessor extends WorkerHost {
     const item = await this.evidence.findById(evidenceId);
 
     if (!item.content) {
-      throw new Error(`Evidencia ${evidenceId} nao tem content pra indexar.`);
+      throw new Error(`Evidence ${evidenceId} has no content to index.`);
     }
 
     await this.evidence.updateStatus(evidenceId, EvidenceStatus.INDEXING);
@@ -38,7 +38,7 @@ export class IndexingProcessor extends WorkerHost {
       await this.evidence.saveEmbedding(evidenceId, embedding);
       this.events.emitEvidenceUpdate(item.caseId, evidenceId, 'INDEXED');
     } catch (err) {
-      this.logger.error(`Indexacao falhou pra evidencia ${evidenceId}`, err as Error);
+      this.logger.error(`Indexing failed for evidence ${evidenceId}`, err as Error);
       await this.evidence.updateStatus(evidenceId, EvidenceStatus.FAILED);
       this.events.emitEvidenceUpdate(item.caseId, evidenceId, 'FAILED', {
         error: (err as Error).message,

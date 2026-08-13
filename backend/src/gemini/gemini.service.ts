@@ -28,7 +28,7 @@ export class GeminiService {
     this.embeddingDimensions = Number(this.config.get<string>('GEMINI_EMBEDDING_DIMENSIONS', '768'));
 
     if (!this.apiKey) {
-      this.logger.warn('GEMINI_API_KEY nao configurada - chamadas ao Gemini vao falhar.');
+      this.logger.warn('GEMINI_API_KEY not configured - calls to Gemini will fail.');
     }
   }
 
@@ -40,24 +40,24 @@ export class GeminiService {
   }
 
   /**
-   * Gera N depoimentos a partir de um esqueleto de caso sorteado por template.
-   * Um dos depoimentos deve conter uma contradicao sutil (horario, cor, quem estava presente).
-   * Retorna JSON estrito - o "gabarito" (hasPlantedInconsistency) vem junto pra validacao interna.
+   * Generates N testimonies from a template-rolled case skeleton.
+   * One of the testimonies must contain a subtle contradiction (time, color, who was present).
+   * Returns strict JSON - the "answer key" (hasPlantedInconsistency) comes along for internal validation.
    */
   async generateCaseNarrative(params: {
     crimeType: string;
     sector: string;
     witnesses: { name: string; role: string }[];
   }): Promise<{ title: string; testimonies: GeneratedTestimony[] }> {
-    const prompt = `Voce e um gerador de casos ficticios para um sistema de treino de investigadores.
+    const prompt = `You are a fictional case generator for an investigator training system.
 Crime: ${params.crimeType}
-Setor: ${params.sector}
-Testemunhas: ${params.witnesses.map((w) => `${w.name} (${w.role})`).join(', ')}
+Sector: ${params.sector}
+Witnesses: ${params.witnesses.map((w) => `${w.name} (${w.role})`).join(', ')}
 
-Gere um titulo curto para o dossie e um depoimento em primeira pessoa para cada testemunha (2 a 4 frases cada).
-Exatamente UMA das testemunhas deve contradizer sutilmente as outras em um detalhe factual (horario, cor de algo, quem estava presente, etc). As outras devem ser consistentes entre si.
+Generate a short case title and a first-person testimony for each witness (2 to 4 sentences each).
+Exactly ONE witness must subtly contradict the others on a factual detail (time, color of something, who was present, etc). The others must be consistent with each other.
 
-Responda APENAS com JSON valido, sem markdown, sem texto fora do JSON, no formato:
+Respond ONLY with valid JSON, no markdown, no text outside the JSON, in this format:
 {
   "title": "string",
   "testimonies": [
@@ -77,7 +77,7 @@ Responda APENAS com JSON valido, sem markdown, sem texto fora do JSON, no format
     });
 
     if (!res.ok) {
-      throw new Error(`Gemini generateCaseNarrative falhou: ${res.status} ${await res.text()}`);
+      throw new Error(`Gemini generateCaseNarrative failed: ${res.status} ${await res.text()}`);
     }
 
     const data = await res.json();
@@ -87,15 +87,15 @@ Responda APENAS com JSON valido, sem markdown, sem texto fora do JSON, no format
   }
 
   /**
-   * VERITAS: recebe a pergunta + as evidencias trazidas pela busca semantica (top-k) e responde.
+   * VERITAS: receives the question + the evidence brought back by semantic search (top-k) and answers.
    */
   async answerWithContext(question: string, contextChunks: string[]): Promise<string> {
-    const prompt = `Voce e VERITAS, um sistema de analise investigativa. Responda a pergunta do investigador usando APENAS as evidencias abaixo. Se apontar uma inconsistencia, cite quais trechos se contradizem.
+    const prompt = `You are VERITAS, an investigative analysis system. Answer the investigator's question using ONLY the evidence below. If you point out an inconsistency, cite which excerpts contradict each other.
 
-Evidencias:
+Evidence:
 ${contextChunks.map((c, i) => `[${i + 1}] ${c}`).join('\n')}
 
-Pergunta: ${question}`;
+Question: ${question}`;
 
     const body = {
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -109,7 +109,7 @@ Pergunta: ${question}`;
     });
 
     if (!res.ok) {
-      throw new Error(`Gemini answerWithContext falhou: ${res.status} ${await res.text()}`);
+      throw new Error(`Gemini answerWithContext failed: ${res.status} ${await res.text()}`);
     }
 
     const data = await res.json();
@@ -117,7 +117,7 @@ Pergunta: ${question}`;
   }
 
   /**
-   * Gera embedding de um texto. Usa MRL para truncar pra GEMINI_EMBEDDING_DIMENSIONS (default 768).
+   * Generates the embedding for a text. Uses MRL to truncate to GEMINI_EMBEDDING_DIMENSIONS (default 768).
    */
   async embedText(text: string): Promise<number[]> {
     const body = {
@@ -133,7 +133,7 @@ Pergunta: ${question}`;
     });
 
     if (!res.ok) {
-      throw new Error(`Gemini embedText falhou: ${res.status} ${await res.text()}`);
+      throw new Error(`Gemini embedText failed: ${res.status} ${await res.text()}`);
     }
 
     const data = await res.json();
@@ -141,11 +141,11 @@ Pergunta: ${question}`;
   }
 
   /**
-   * ECHO passo 1: gera audio (base64 PCM/WAV) a partir de um depoimento em texto.
+   * ECHO step 1: generates audio (base64 PCM/WAV) from a text testimony.
    */
   async synthesizeSpeech(text: string, voice = 'Kore'): Promise<Buffer> {
     const body = {
-      contents: [{ role: 'user', parts: [{ text: `Diga em tom de depoimento formal: ${text}` }] }],
+      contents: [{ role: 'user', parts: [{ text: `Say in a formal testimony tone: ${text}` }] }],
       generationConfig: {
         responseModalities: ['AUDIO'],
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
@@ -159,17 +159,17 @@ Pergunta: ${question}`;
     });
 
     if (!res.ok) {
-      throw new Error(`Gemini synthesizeSpeech falhou: ${res.status} ${await res.text()}`);
+      throw new Error(`Gemini synthesizeSpeech failed: ${res.status} ${await res.text()}`);
     }
 
     const data = await res.json();
     const audioB64 = data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-    if (!audioB64) throw new Error('Gemini synthesizeSpeech nao retornou audio.');
+    if (!audioB64) throw new Error('Gemini synthesizeSpeech did not return audio.');
     return Buffer.from(audioB64, 'base64');
   }
 
   /**
-   * ECHO passo 2: transcreve o audio gerado (substitui o Whisper - Gemini faz audio understanding nativo).
+   * ECHO step 2: transcribes the generated audio (replaces Whisper - Gemini does native audio understanding).
    */
   async transcribeAudio(audioBuffer: Buffer, mimeType = 'audio/wav'): Promise<string> {
     const body = {
@@ -177,7 +177,7 @@ Pergunta: ${question}`;
         {
           role: 'user',
           parts: [
-            { text: 'Transcreva o audio abaixo literalmente, sem comentarios adicionais.' },
+            { text: 'Transcribe the audio below literally, with no additional commentary.' },
             { inlineData: { mimeType, data: audioBuffer.toString('base64') } },
           ],
         },
@@ -191,7 +191,7 @@ Pergunta: ${question}`;
     });
 
     if (!res.ok) {
-      throw new Error(`Gemini transcribeAudio falhou: ${res.status} ${await res.text()}`);
+      throw new Error(`Gemini transcribeAudio failed: ${res.status} ${await res.text()}`);
     }
 
     const data = await res.json();
@@ -199,10 +199,10 @@ Pergunta: ${question}`;
   }
 
   /**
-   * RETINA: gera uma descricao/laudo textual pra "evidencia de imagem" (MVP nao gera imagem real).
+   * RETINA: generates a text description/report for "image evidence" (MVP does not generate a real image).
    */
   async generateImageDescription(context: string): Promise<string> {
-    const prompt = `Escreva um laudo pericial curto (3-4 frases) descrevendo uma foto de cena relacionada a: ${context}. Foque em detalhes objetivos visiveis (objetos, posicoes, iluminacao).`;
+    const prompt = `Write a short forensic report (3-4 sentences) describing a scene photo related to: ${context}. Focus on visible objective details (objects, positions, lighting).`;
 
     const body = { contents: [{ role: 'user', parts: [{ text: prompt }] }] };
 
@@ -213,7 +213,7 @@ Pergunta: ${question}`;
     });
 
     if (!res.ok) {
-      throw new Error(`Gemini generateImageDescription falhou: ${res.status} ${await res.text()}`);
+      throw new Error(`Gemini generateImageDescription failed: ${res.status} ${await res.text()}`);
     }
 
     const data = await res.json();

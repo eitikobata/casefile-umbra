@@ -1,31 +1,31 @@
-// Pools de template - parte "deterministica" do gerador hibrido.
-// A narrativa fica por conta do Gemini, mas o esqueleto (quem/onde/o que) sai daqui.
+// Template pools - the "deterministic" part of the hybrid generator.
+// The narrative is Gemini's job; the skeleton (who/where/what) comes from here.
 
 export const SECTORS = [
-  'Setor 7 - Distrito Industrial',
-  'Setor 12 - Zona Portuaria',
-  'Setor 3 - Bairro Alto',
-  'Setor 19 - Mercado Subterraneo',
-  'Setor 5 - Anel Residencial',
-  'Setor 21 - Terminal de Trens',
+  'Sector 7 - Industrial District',
+  'Sector 12 - Harbor Zone',
+  'Sector 3 - Upper Ward',
+  'Sector 19 - Underground Market',
+  'Sector 5 - Residential Ring',
+  'Sector 21 - Rail Terminal',
 ];
 
 export const CRIME_TYPES = [
-  'furto qualificado',
-  'sabotagem de equipamento',
-  'invasao de propriedade',
-  'contrabando',
-  'agressao em via publica',
-  'fraude documental',
+  'aggravated theft',
+  'equipment sabotage',
+  'trespassing',
+  'smuggling',
+  'public assault',
+  'document fraud',
 ];
 
 export const WITNESS_ROLES = [
-  'lojista',
-  'segurança noturno',
-  'vizinho',
-  'entregador',
-  'operário de turno',
-  'passante',
+  'shopkeeper',
+  'night guard',
+  'neighbor',
+  'delivery worker',
+  'shift worker',
+  'passerby',
 ];
 
 const FIRST_NAMES = [
@@ -66,7 +66,7 @@ export interface CaseSkeleton {
   witnesses: { name: string; role: string }[];
 }
 
-/** Sorteia o esqueleto do caso: setor, tipo de crime e 3 testemunhas com nomes/papeis unicos. */
+/** Rolls the case skeleton: sector, crime type, and 3 witnesses with unique names/roles. */
 export function generateCaseSkeleton(): CaseSkeleton {
   const sector = pick(SECTORS);
   const crimeType = pick(CRIME_TYPES);

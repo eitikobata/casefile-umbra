@@ -4,7 +4,7 @@ import { EvidenceService } from '../evidence/evidence.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const DEFAULT_QUESTION =
-  'Resuma o caso com base nas evidencias e aponte qualquer inconsistencia entre os depoimentos.';
+  'Summarize the case based on the evidence and point out any inconsistency between testimonies.';
 
 @Injectable()
 export class VeritasService {
@@ -17,22 +17,22 @@ export class VeritasService {
   async ask(caseId: string, question?: string) {
     const finalQuestion = question?.trim() || DEFAULT_QUESTION;
 
-    // 1. embed da pergunta
+    // 1. embed the question
     const queryEmbedding = await this.gemini.embedText(finalQuestion);
 
-    // 2. busca semantica (top-k) restrita as evidencias ja indexadas desse caso
+    // 2. semantic search (top-k) restricted to evidence already indexed for this case
     const matches = await this.evidence.semanticSearch(caseId, queryEmbedding, 6);
 
     if (matches.length === 0) {
       return {
         answer:
-          'Nenhuma evidencia indexada ainda pra esse dossie. Rode o ECHO nas evidencias de audio e aguarde a indexacao.',
+          'No evidence indexed for this case yet. Run ECHO on the audio evidence and wait for indexing.',
         usedEvidenceIds: [],
       };
     }
 
-    // 3. RAG: manda so os chunks retornados pela busca, nao o caso inteiro
-    const contextChunks = matches.map((m) => `(${m.sourceName ?? 'evidencia'}) ${m.content}`);
+    // 3. RAG: send only the chunks returned by the search, not the whole case
+    const contextChunks = matches.map((m) => `(${m.sourceName ?? 'evidence'}) ${m.content}`);
     const answer = await this.gemini.answerWithContext(finalQuestion, contextChunks);
 
     const usedEvidenceIds = matches.map((m) => m.id);

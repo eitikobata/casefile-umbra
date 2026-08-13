@@ -8,7 +8,7 @@ export class EvidenceService {
 
   findById(id: string) {
     return this.prisma.evidence.findUniqueOrThrow({ where: { id } }).catch(() => {
-      throw new NotFoundException(`Evidencia ${id} nao encontrada`);
+      throw new NotFoundException(`Evidence ${id} not found`);
     });
   }
 
@@ -38,8 +38,8 @@ export class EvidenceService {
   }
 
   /**
-   * Grava o embedding via SQL raw porque o campo e Unsupported("vector(768)") no Prisma
-   * (Prisma Client nao sabe (de)serializar pgvector nativamente).
+   * Writes the embedding via raw SQL because the field is Unsupported("vector(768)") in Prisma
+   * (Prisma Client cannot (de)serialize pgvector natively).
    */
   async saveEmbedding(id: string, embedding: number[]) {
     const vectorLiteral = `[${embedding.join(',')}]`;
@@ -52,8 +52,8 @@ export class EvidenceService {
   }
 
   /**
-   * Busca semantica: top-k evidencias mais proximas do embedding da pergunta,
-   * restrito a evidencias ja indexadas de um caso.
+   * Semantic search: top-k evidence closest to the question embedding,
+   * restricted to evidence already indexed for a case.
    */
   async semanticSearch(caseId: string, queryEmbedding: number[], topK = 5) {
     const vectorLiteral = `[${queryEmbedding.join(',')}]`;

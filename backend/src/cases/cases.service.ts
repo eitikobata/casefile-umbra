@@ -15,7 +15,7 @@ export class CasesService {
       where: { id },
       include: { evidences: true },
     });
-    if (!found) throw new NotFoundException(`Dossie ${id} nao encontrado`);
+    if (!found) throw new NotFoundException(`Case ${id} not found`);
     return found;
   }
 

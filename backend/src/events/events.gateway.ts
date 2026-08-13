@@ -2,8 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server } from 'socket.io';
 
-// Eventos emitidos pro front conforme o caso avanca no pipeline.
-// Nome do evento e sempre `case:${caseId}` pra o front poder dar subscribe por dossie.
+// Events emitted to the front as the case advances through the pipeline.
+// Event name is always `case:${caseId}` so the front can subscribe per case.
 export type PipelineStage =
   | 'CASE_GENERATING'
   | 'CASE_READY'
