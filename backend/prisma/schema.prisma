@@ -1,0 +1,112 @@
+// CASEFILE: UMBRA - schema
+// Fantasia: Dossie (Case) + Item de Evidencia (Evidence)
+// pgvector guarda os embeddings gerados pela Memoria de Arquivo (VERITAS)
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+enum CaseOrigin {
+  MANUAL // criado por um investigador de verdade
+  SIMULATION // gerado pelo botao "Gerar Dossie" (template + Gemini)
+}
+
+enum CaseStatus {
+  OPEN
+  UNDER_REVIEW
+  CLOSED
+}
+
+enum EvidenceKind {
+  TEXT
+  AUDIO
+  IMAGE
+}
+
+// Estado de processamento de UMA evidencia dentro do pipeline (ECHO -> indexacao)
+enum EvidenceStatus {
+  RAW // acabou de entrar, nada rodou ainda
+  TRANSCRIBING // ECHO esta processando audio (TTS -> transcricao)
+  TRANSCRIBED // texto pronto, aguardando indexacao
+  INDEXING // gerando embedding / gravando no pgvector
+  INDEXED // pronta para o VERITAS usar em buscas
+  FAILED
+}
+
+model Case {
+  id          String     @id @default(uuid())
+  title       String
+  summary     String? // preenchido pelo VERITAS depois de rodado ao menos uma vez
+  sector      String // "distrito" sorteado (flavor de localizacao)
+  crimeType   String
+  origin      CaseOrigin @default(MANUAL)
+  status      CaseStatus @default(OPEN)
+
+  // gabarito interno so preenchido em casos SIMULATION: qual evidencia tem a contradicao plantada
+  plantedInconsistencyEvidenceId String?
+
+  evidences Evidence[]
+  queries   VeritasQuery[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([origin])
+}
+
+model Evidence {
+  id     String       @id @default(uuid())
+  caseId String
+  case   Case         @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  kind   EvidenceKind
+  status EvidenceStatus @default(RAW)
+
+  // nome da testemunha / fonte (flavor)
+  sourceName String?
+  sourceRole String? // ex: "lojista", "seguranca", "vizinho"
+
+  // conteudo textual final usado pra embedding, independente do kind original:
+  // TEXT  -> o proprio texto
+  // AUDIO -> transcricao feita pelo ECHO (Gemini audio understanding)
+  // IMAGE -> descricao/laudo gerado (nao guardamos foto real no MVP)
+  content String?
+
+  // metadados de origem, ex: { generatedAudioUrl, ttsVoice, imageDescriptionPrompt }
+  metadata Json?
+
+  // gabarito interno (so em casos SIMULATION): essa evidencia foi a que recebeu a contradicao?
+  hasPlantedInconsistency Boolean @default(false)
+
+  // pgvector: dimensao 768 (gemini-embedding-001 truncado via MRL)
+  embedding Unsupported("vector(768)")?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([caseId])
+  @@index([status])
+}
+
+// Historico de consultas ao VERITAS, pra nao perder o que foi perguntado/respondido
+model VeritasQuery {
+  id     String @id @default(uuid())
+  caseId String
+  case   Case   @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  question String // o que foi perguntado ("resuma o caso", "ache inconsistencia", etc)
+  answer   String // resposta do LLM
+  usedEvidenceIds String[] // ids das evidencias trazidas pela busca semantica (top-k)
+
+  createdAt DateTime @default(now())
+
+  @@index([caseId])
+}

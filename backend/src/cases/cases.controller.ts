@@ -1,0 +1,47 @@
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+import { v4 as uuid } from 'uuid';
+import { CaseOrigin } from '@prisma/client';
+import { CasesService } from './cases.service';
+import { CreateCaseDto } from './dto/create-case.dto';
+
+@Controller('cases')
+export class CasesController {
+  constructor(
+    private readonly cases: CasesService,
+    @InjectQueue('generation') private readonly generationQueue: Queue,
+  ) {}
+
+  @Get()
+  list() {
+    return this.cases.list();
+  }
+
+  @Get(':id')
+  get(@Param('id') id: string) {
+    return this.cases.findById(id);
+  }
+
+  @Post()
+  create(@Body() dto: CreateCaseDto) {
+    return this.cases.createManual(dto);
+  }
+
+  // Botao "Gerar Dossie": cria o shell na hora e devolve o id, narrativa roda em background.
+  // Front deve dar subscribe em `case:${id}` no socket pra acompanhar CASE_GENERATING -> CASE_READY.
+  @Post('simulate')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async simulate() {
+    const shell = await this.cases.createShell({
+      title: 'Dossie em elaboracao...',
+      sector: '',
+      crimeType: '',
+      origin: CaseOrigin.SIMULATION,
+    });
+
+    await this.generationQueue.add('generate-case', { caseId: shell.id, jobKey: uuid() });
+
+    return { caseId: shell.id, queued: true };
+  }
+}
