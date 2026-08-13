@@ -131,6 +131,7 @@ export default function CaseDetailPage() {
             {caseFile.evidences.map((e) => (
               <EvidenceCard
                 key={e.id}
+                caseId={caseId}
                 evidence={e}
                 onRunEcho={handleRunEcho}
                 echoPending={pendingEcho.has(e.id)}

@@ -19,6 +19,7 @@ export interface Evidence {
   content: string | null;
   metadata: Record<string, unknown> | null;
   hasPlantedInconsistency: boolean;
+  hasAudio: boolean;
   createdAt: string;
   updatedAt: string;
 }

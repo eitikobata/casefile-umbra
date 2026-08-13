@@ -3,6 +3,35 @@ import { ConfigService } from '@nestjs/config';
 
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
+/**
+ * Gemini TTS returns raw 16-bit PCM samples, not a real WAV file (their own
+ * docs wrap the output with Python's `wave` module before saving it). We
+ * have to build the RIFF/fmt/data header ourselves before sending this
+ * buffer anywhere that expects a real WAV container - otherwise Gemini's
+ * own audio-understanding endpoint rejects it with 400 INVALID_ARGUMENT.
+ */
+function pcmToWav(pcm: Buffer, sampleRate = 24000, channels = 1, bitsPerSample = 16): Buffer {
+  const byteRate = (sampleRate * channels * bitsPerSample) / 8;
+  const blockAlign = (channels * bitsPerSample) / 8;
+  const header = Buffer.alloc(44);
+
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16); // fmt chunk size
+  header.writeUInt16LE(1, 20); // PCM format
+  header.writeUInt16LE(channels, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(byteRate, 28);
+  header.writeUInt16LE(blockAlign, 32);
+  header.writeUInt16LE(bitsPerSample, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(pcm.length, 40);
+
+  return Buffer.concat([header, pcm]);
+}
+
 export interface GeneratedTestimony {
   sourceName: string;
   sourceRole: string;
@@ -22,9 +51,9 @@ export class GeminiService {
 
   constructor(private readonly config: ConfigService) {
     this.apiKey = this.config.get<string>('GEMINI_API_KEY', '');
-    this.textModel = this.config.get<string>('GEMINI_TEXT_MODEL', 'gemini-3-flash');
+    this.textModel = this.config.get<string>('GEMINI_TEXT_MODEL', 'gemini-3.6-flash');
     this.embeddingModel = this.config.get<string>('GEMINI_EMBEDDING_MODEL', 'gemini-embedding-001');
-    this.ttsModel = this.config.get<string>('GEMINI_TTS_MODEL', 'gemini-2.5-flash-tts');
+    this.ttsModel = this.config.get<string>('GEMINI_TTS_MODEL', 'gemini-3.1-flash-tts-preview');
     this.embeddingDimensions = Number(this.config.get<string>('GEMINI_EMBEDDING_DIMENSIONS', '768'));
 
     if (!this.apiKey) {
@@ -165,7 +194,8 @@ Question: ${question}`;
     const data = await res.json();
     const audioB64 = data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
     if (!audioB64) throw new Error('Gemini synthesizeSpeech did not return audio.');
-    return Buffer.from(audioB64, 'base64');
+    const pcm = Buffer.from(audioB64, 'base64');
+    return pcmToWav(pcm);
   }
 
   /**

@@ -86,6 +86,11 @@ model Evidence {
   // internal answer key (only for SIMULATION cases): was this the evidence that got the contradiction?
   hasPlantedInconsistency Boolean @default(false)
 
+  // true once the generated WAV has been written to persistent disk storage
+  // (see AudioStorageService) - lets the frontend know whether a player
+  // should render for this evidence.
+  hasAudio Boolean @default(false)
+
   // pgvector: 768 dimensions (gemini-embedding-001 truncated via MRL)
   embedding Unsupported("vector(768)")?
 

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { Evidence } from '@/lib/types';
+import { audioUrl } from '@/lib/api';
 import { StatusBadge } from '@/components/StatusBadge';
 import { RetinaViewer } from '@/components/RetinaViewer';
 import styles from './EvidenceCard.module.css';
@@ -13,12 +14,13 @@ const KIND_LABEL: Record<Evidence['kind'], string> = {
 };
 
 interface EvidenceCardProps {
+  caseId: string;
   evidence: Evidence;
   onRunEcho: (evidenceId: string) => void;
   echoPending: boolean;
 }
 
-export function EvidenceCard({ evidence, onRunEcho, echoPending }: EvidenceCardProps) {
+export function EvidenceCard({ caseId, evidence, onRunEcho, echoPending }: EvidenceCardProps) {
   const [retinaOpen, setRetinaOpen] = useState(false);
 
   return (
@@ -36,17 +38,17 @@ export function EvidenceCard({ evidence, onRunEcho, echoPending }: EvidenceCardP
       )}
 
       {evidence.kind === 'AUDIO' && (evidence.status === 'RAW' || evidence.status === 'FAILED') && (
-        <button
-          className="btn"
-          onClick={() => onRunEcho(evidence.id)}
-          disabled={echoPending}
-        >
+        <button className="btn" onClick={() => onRunEcho(evidence.id)} disabled={echoPending}>
           {echoPending ? 'ECHO listening…' : evidence.status === 'FAILED' ? 'Retry ECHO' : 'Run ECHO'}
         </button>
       )}
 
       {evidence.kind === 'AUDIO' && evidence.status === 'TRANSCRIBING' && (
         <p className="mono-small">ECHO is transcribing this log…</p>
+      )}
+
+      {evidence.kind === 'AUDIO' && evidence.hasAudio && (
+        <audio className={styles.player} controls src={audioUrl(caseId, evidence.id)} />
       )}
 
       {evidence.kind === 'IMAGE' && (

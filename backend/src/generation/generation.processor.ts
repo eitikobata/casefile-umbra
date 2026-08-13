@@ -7,6 +7,7 @@ import { CasesService } from '../cases/cases.service';
 import { EvidenceService } from '../evidence/evidence.service';
 import { EventsGateway } from '../events/events.gateway';
 import { generateCaseSkeleton } from './case-templates';
+import { pickVoiceForGender } from '../gemini/voices';
 
 interface GenerateCaseJobData {
   caseId: string;
@@ -51,6 +52,8 @@ export class GenerationProcessor extends WorkerHost {
       for (let i = 0; i < narrative.testimonies.length; i++) {
         const t = narrative.testimonies[i];
         const kind = i % 2 === 0 ? EvidenceKind.TEXT : EvidenceKind.AUDIO;
+        const witness = skeleton.witnesses[i];
+        const voiceName = kind === EvidenceKind.AUDIO ? pickVoiceForGender(witness.gender) : undefined;
 
         const created = await this.evidence.create({
           caseId,
@@ -59,7 +62,8 @@ export class GenerationProcessor extends WorkerHost {
           sourceRole: t.sourceRole,
           content: kind === EvidenceKind.TEXT ? t.testimony : null,
           status: kind === EvidenceKind.TEXT ? EvidenceStatus.TRANSCRIBED : EvidenceStatus.RAW,
-          metadata: kind === EvidenceKind.AUDIO ? { pendingText: t.testimony } : undefined,
+          metadata:
+            kind === EvidenceKind.AUDIO ? { pendingText: t.testimony, voiceName } : undefined,
           hasPlantedInconsistency: t.hasPlantedInconsistency,
         });
 

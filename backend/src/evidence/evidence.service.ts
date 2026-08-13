@@ -37,6 +37,10 @@ export class EvidenceService {
     return this.prisma.evidence.update({ where: { id }, data: { content, status } });
   }
 
+  markAudioSaved(id: string) {
+    return this.prisma.evidence.update({ where: { id }, data: { hasAudio: true } });
+  }
+
   /**
    * Writes the embedding via raw SQL because the field is Unsupported("vector(768)") in Prisma
    * (Prisma Client cannot (de)serialize pgvector natively).

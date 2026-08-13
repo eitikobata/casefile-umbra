@@ -2,6 +2,10 @@ import type { CaseFile, VeritasAnswer } from './types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
+export function audioUrl(caseId: string, evidenceId: string): string {
+  return `${API_URL}/cases/${caseId}/evidence/${evidenceId}/audio`;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,

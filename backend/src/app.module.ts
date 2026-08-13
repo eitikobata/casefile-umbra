@@ -4,6 +4,7 @@ import { BullModule } from '@nestjs/bullmq';
 
 import { PrismaModule } from './prisma/prisma.module';
 import { GeminiModule } from './gemini/gemini.module';
+import { AudioStorageModule } from './audio-storage/audio-storage.module';
 import { CasesModule } from './cases/cases.module';
 import { EvidenceModule } from './evidence/evidence.module';
 import { GenerationModule } from './generation/generation.module';
@@ -11,6 +12,7 @@ import { EchoModule } from './echo/echo.module';
 import { IndexingModule } from './indexing/indexing.module';
 import { VeritasModule } from './veritas/veritas.module';
 import { EventsModule } from './events/events.module';
+import { CleanupModule } from './cleanup/cleanup.module';
 
 @Module({
   imports: [
@@ -24,6 +26,7 @@ import { EventsModule } from './events/events.module';
     }),
     PrismaModule,
     GeminiModule,
+    AudioStorageModule,
     EventsModule,
     CasesModule,
     EvidenceModule,
@@ -31,6 +34,7 @@ import { EventsModule } from './events/events.module';
     EchoModule,
     IndexingModule,
     VeritasModule,
+    CleanupModule,
   ],
 })
 export class AppModule {}

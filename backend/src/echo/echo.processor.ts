@@ -5,6 +5,7 @@ import { EvidenceStatus } from '@prisma/client';
 import { GeminiService } from '../gemini/gemini.service';
 import { EvidenceService } from '../evidence/evidence.service';
 import { EventsGateway } from '../events/events.gateway';
+import { AudioStorageService } from '../audio-storage/audio-storage.service';
 
 interface EchoJobData {
   evidenceId: string;
@@ -18,6 +19,7 @@ export class EchoProcessor extends WorkerHost {
     private readonly gemini: GeminiService,
     private readonly evidence: EvidenceService,
     private readonly events: EventsGateway,
+    private readonly audioStorage: AudioStorageService,
     @InjectQueue('indexing') private readonly indexingQueue: Queue,
   ) {
     super();
@@ -26,9 +28,9 @@ export class EchoProcessor extends WorkerHost {
   async process(job: Job<EchoJobData>): Promise<void> {
     const { evidenceId } = job.data;
     const item = await this.evidence.findById(evidenceId);
-    const pendingText = (item.metadata as Record<string, unknown> | null)?.pendingText as
-      | string
-      | undefined;
+    const metadata = item.metadata as Record<string, unknown> | null;
+    const pendingText = metadata?.pendingText as string | undefined;
+    const voiceName = (metadata?.voiceName as string | undefined) ?? 'Kore';
 
     if (!pendingText) {
       throw new Error(`Evidence ${evidenceId} has no pendingText to synthesize.`);
@@ -38,8 +40,15 @@ export class EchoProcessor extends WorkerHost {
     this.events.emitEvidenceUpdate(item.caseId, evidenceId, 'ECHO_PROCESSING');
 
     try {
-      const audio = await this.gemini.synthesizeSpeech(pendingText);
-      const transcript = await this.gemini.transcribeAudio(audio);
+      const wav = await this.gemini.synthesizeSpeech(pendingText, voiceName);
+
+      // Persist the WAV before transcribing - if transcription fails after
+      // this point, the audio is still saved and won't need regenerating on
+      // a retry (avoids paying for TTS twice on a transient error).
+      await this.audioStorage.save(evidenceId, wav);
+      await this.evidence.markAudioSaved(evidenceId);
+
+      const transcript = await this.gemini.transcribeAudio(wav);
 
       await this.evidence.updateContent(evidenceId, transcript, EvidenceStatus.TRANSCRIBED);
       this.events.emitEvidenceUpdate(item.caseId, evidenceId, 'ECHO_DONE', { transcript });
