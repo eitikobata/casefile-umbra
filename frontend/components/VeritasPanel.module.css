@@ -1,0 +1,38 @@
+.panel {
+  padding: 1.1rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.input {
+  background: var(--bg-panel-raised);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  padding: 0.6rem 0.75rem;
+  resize: vertical;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--cyan-glow);
+}
+
+.error {
+  color: var(--amber);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+}
+
+.answer {
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 0.75rem;
+  margin: 0;
+}

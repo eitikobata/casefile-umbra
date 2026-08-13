@@ -1,0 +1,120 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(2, 6, 7, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.frameShell {
+  width: min(680px, 100%);
+  border: 1px solid var(--cyan);
+  background: var(--bg-panel);
+  box-shadow: 0 0 40px rgba(79, 216, 232, 0.25);
+}
+
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.close {
+  background: none;
+  border: none;
+  color: var(--cyan);
+  font-size: 1.5rem;
+  line-height: 1;
+  padding: 0 0.25rem;
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--cyan-glow);
+}
+
+.projector {
+  position: relative;
+  height: 260px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.grid {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+      0deg,
+      rgba(79, 216, 232, 0.35) 0px,
+      rgba(79, 216, 232, 0.35) 1px,
+      transparent 1px,
+      transparent 24px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(79, 216, 232, 0.35) 0px,
+      rgba(79, 216, 232, 0.35) 1px,
+      transparent 1px,
+      transparent 24px
+    );
+  animation: drift 0.09s steps(2) infinite;
+}
+
+@keyframes drift {
+  0% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(-6px, 4px);
+  }
+}
+
+.frameCounter {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: var(--cyan-glow);
+  text-shadow: 0 0 10px rgba(143, 243, 255, 0.6);
+  background: rgba(5, 10, 12, 0.6);
+  padding: 0.25rem 0.75rem;
+}
+
+.report {
+  padding: 1.25rem 1.5rem 1.75rem;
+}
+
+.reportText {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+  margin: 0.5rem 0 0;
+  white-space: pre-wrap;
+}
+
+.cursor {
+  color: var(--cyan-glow);
+  animation: blink 0.9s step-end infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid {
+    animation: none;
+  }
+  .cursor {
+    animation: none;
+  }
+}

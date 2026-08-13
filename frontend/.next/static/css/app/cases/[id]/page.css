@@ -1,0 +1,273 @@
+/*!*****************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** css ./node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[2]!./node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[3]!./components/StatusBadge.module.css ***!
+  \*****************************************************************************************************************************************************************************************************************************************************************************/
+.StatusBadge_badge__bYjCN {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  letter-spacing: 0.1em;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid currentColor;
+  display: inline-block;
+  line-height: 1.5;
+}
+
+.StatusBadge_idle__gtK9c {
+  color: var(--text-secondary);
+}
+
+.StatusBadge_active__fnp4c {
+  color: var(--cyan-glow);
+  animation: StatusBadge_pulse__le8Ui 1.4s ease-in-out infinite;
+}
+
+.StatusBadge_done__zSpjv {
+  color: var(--cyan);
+}
+
+.StatusBadge_failed__nKuJ8 {
+  color: var(--amber);
+}
+
+@keyframes StatusBadge_pulse__le8Ui {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .StatusBadge_active__fnp4c {
+    animation: none;
+  }
+}
+
+/*!******************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** css ./node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[2]!./node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[3]!./components/RetinaViewer.module.css ***!
+  \******************************************************************************************************************************************************************************************************************************************************************************/
+.RetinaViewer_overlay__gksuz {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(2, 6, 7, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.RetinaViewer_frameShell__3h_RN {
+  width: min(680px, 100%);
+  border: 1px solid var(--cyan);
+  background: var(--bg-panel);
+  box-shadow: 0 0 40px rgba(79, 216, 232, 0.25);
+}
+
+.RetinaViewer_hud__2OK88 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.RetinaViewer_close__TOTvq {
+  background: none;
+  border: none;
+  color: var(--cyan);
+  font-size: 1.5rem;
+  line-height: 1;
+  padding: 0 0.25rem;
+}
+
+.RetinaViewer_close__TOTvq:focus-visible {
+  outline: 2px solid var(--cyan-glow);
+}
+
+.RetinaViewer_projector__HLWlv {
+  position: relative;
+  height: 260px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.RetinaViewer_grid___daGf {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+      0deg,
+      rgba(79, 216, 232, 0.35) 0px,
+      rgba(79, 216, 232, 0.35) 1px,
+      transparent 1px,
+      transparent 24px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(79, 216, 232, 0.35) 0px,
+      rgba(79, 216, 232, 0.35) 1px,
+      transparent 1px,
+      transparent 24px
+    );
+  animation: RetinaViewer_drift__M_CyD 0.09s steps(2) infinite;
+}
+
+@keyframes RetinaViewer_drift__M_CyD {
+  0% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(-6px, 4px);
+  }
+}
+
+.RetinaViewer_frameCounter__GJb74 {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: var(--cyan-glow);
+  text-shadow: 0 0 10px rgba(143, 243, 255, 0.6);
+  background: rgba(5, 10, 12, 0.6);
+  padding: 0.25rem 0.75rem;
+}
+
+.RetinaViewer_report__tSmFG {
+  padding: 1.25rem 1.5rem 1.75rem;
+}
+
+.RetinaViewer_reportText__t8kY0 {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+  margin: 0.5rem 0 0;
+  white-space: pre-wrap;
+}
+
+.RetinaViewer_cursor__5YF_A {
+  color: var(--cyan-glow);
+  animation: RetinaViewer_blink__fX4NW 0.9s step-end infinite;
+}
+
+@keyframes RetinaViewer_blink__fX4NW {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .RetinaViewer_grid___daGf {
+    animation: none;
+  }
+  .RetinaViewer_cursor__5YF_A {
+    animation: none;
+  }
+}
+
+/*!******************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** css ./node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[2]!./node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[3]!./components/EvidenceCard.module.css ***!
+  \******************************************************************************************************************************************************************************************************************************************************************************/
+.EvidenceCard_card__ibEx9 {
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.EvidenceCard_top__tD6gu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.EvidenceCard_content__Po_uy {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+/*!******************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** css ./node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[2]!./node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[3]!./components/VeritasPanel.module.css ***!
+  \******************************************************************************************************************************************************************************************************************************************************************************/
+.VeritasPanel_panel__Gv4Lq {
+  padding: 1.1rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.VeritasPanel_input__b4gWc {
+  background: var(--bg-panel-raised);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  padding: 0.6rem 0.75rem;
+  resize: vertical;
+}
+
+.VeritasPanel_input__b4gWc:focus-visible {
+  outline: 2px solid var(--cyan-glow);
+}
+
+.VeritasPanel_error__NMNgZ {
+  color: var(--amber);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+}
+
+.VeritasPanel_answer__pQYP2 {
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 0.75rem;
+  margin: 0;
+}
+
+/*!**************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** css ./node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[2]!./node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[3]!./app/cases/[id]/page.module.css ***!
+  \**************************************************************************************************************************************************************************************************************************************************************************/
+.page_main__eywFY {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.page_header__tnZYe {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+  flex-wrap: wrap;
+}
+
+.page_error__3EzGc {
+  font-family: var(--font-body);
+  color: var(--amber);
+}
+
+.page_generating__DHAeH {
+  font-family: var(--font-body);
+  color: var(--text-secondary);
+  padding: 2rem 0;
+}
+
+.page_evidenceGrid__yxxum {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-gap: 0.85rem;
+  gap: 0.85rem;
+  margin-top: 1.5rem;
+}
+
