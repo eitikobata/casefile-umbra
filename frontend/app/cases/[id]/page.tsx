@@ -40,8 +40,18 @@ export default function CaseDetailPage() {
     refresh();
   }, [refresh]);
 
-  useCaseSocket(caseId, () => {
+  useCaseSocket(caseId, (event) => {
     refresh();
+    // Clear the pending flag once this evidence's ECHO actually finishes -
+    // was previously only cleared on failure, leaking state on success.
+    if (event.evidenceId && (event.stage === 'ECHO_DONE' || event.stage === 'FAILED')) {
+      setPendingEcho((prev) => {
+        if (!prev.has(event.evidenceId as string)) return prev;
+        const next = new Set(prev);
+        next.delete(event.evidenceId as string);
+        return next;
+      });
+    }
   });
 
   async function handleRunEcho(evidenceId: string) {
@@ -50,8 +60,8 @@ export default function CaseDetailPage() {
     try {
       await api.runEcho(caseId, evidenceId);
     } catch (err) {
-      // Bug fixed here: this id used to stay stuck in pendingEcho forever on
-      // failure, leaving the button permanently disabled with no way to retry.
+      // This id used to stay stuck in pendingEcho forever on failure too,
+      // leaving the button permanently disabled with no way to retry.
       setPendingEcho((prev) => {
         const next = new Set(prev);
         next.delete(evidenceId);
