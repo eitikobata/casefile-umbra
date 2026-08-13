@@ -1,0 +1,24 @@
+.wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  --mx: 50%;
+  --my: 50%;
+}
+
+.gridBase,
+.gridHot {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(79, 216, 232, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79, 216, 232, 0.05) 1px, transparent 1px);
+  background-size: 34px 34px;
+}
+
+.gridHot {
+  background-image: linear-gradient(rgba(143, 243, 255, 0.4) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(143, 243, 255, 0.4) 1px, transparent 1px);
+  -webkit-mask-image: radial-gradient(circle 200px at var(--mx) var(--my), black 0%, transparent 100%);
+  mask-image: radial-gradient(circle 200px at var(--mx) var(--my), black 0%, transparent 100%);
+}

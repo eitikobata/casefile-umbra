@@ -18,6 +18,14 @@
   color: var(--amber);
 }
 
+.actionError {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0;
+  flex-wrap: wrap;
+}
+
 .generating {
   font-family: var(--font-body);
   color: var(--text-secondary);

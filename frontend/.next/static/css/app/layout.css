@@ -30,6 +30,34 @@
   border-color: var(--cyan);
 }
 
+/*!*******************************************************************************************************************************************************************************************************************************************************************************!*\
+  !*** css ./node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[2]!./node_modules/next/dist/build/webpack/loaders/postcss-loader/src/index.js??ruleSet[1].rules[14].oneOf[7].use[3]!./components/GridSpotlight.module.css ***!
+  \*******************************************************************************************************************************************************************************************************************************************************************************/
+.GridSpotlight_wrap__97tO0 {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  --mx: 50%;
+  --my: 50%;
+}
+
+.GridSpotlight_gridBase__Tpdtt,
+.GridSpotlight_gridHot___gopG {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(79, 216, 232, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(79, 216, 232, 0.05) 1px, transparent 1px);
+  background-size: 34px 34px;
+}
+
+.GridSpotlight_gridHot___gopG {
+  background-image: linear-gradient(rgba(143, 243, 255, 0.4) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(143, 243, 255, 0.4) 1px, transparent 1px);
+  -webkit-mask-image: radial-gradient(circle 200px at var(--mx) var(--my), black 0%, transparent 100%);
+  mask-image: radial-gradient(circle 200px at var(--mx) var(--my), black 0%, transparent 100%);
+}
+
 /*!******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************!*\
   !*** css ./node_modules/next/dist/build/webpack/loaders/css-loader/src/index.js??ruleSet[1].rules[14].oneOf[2].use[1]!./node_modules/next/dist/build/webpack/loaders/next-font-loader/index.js??ruleSet[1].rules[14].oneOf[2].use[2]!./node_modules/next/font/google/target.css?{"path":"app\\layout.tsx","import":"VT323","arguments":[{"weight":"400","subsets":["latin"],"variable":"--font-display"}],"variableName":"displayFont"} ***!
   \******************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************************/

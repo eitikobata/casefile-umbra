@@ -19,6 +19,14 @@
   margin: 1rem 0;
 }
 
+.errorRow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1rem 0;
+  flex-wrap: wrap;
+}
+
 .empty {
   padding: 2.5rem 0;
 }

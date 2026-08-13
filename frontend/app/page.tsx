@@ -6,18 +6,25 @@ import type { CaseFile } from '@/lib/types';
 import { CaseRow } from '@/components/CaseRow';
 import styles from './page.module.css';
 
+interface ActionError {
+  message: string;
+  retry: () => void;
+}
+
 export default function HomePage() {
   const [cases, setCases] = useState<CaseFile[] | null>(null);
   const [generating, setGenerating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<ActionError | null>(null);
+  const [generateError, setGenerateError] = useState<ActionError | null>(null);
   const [selectingId, setSelectingId] = useState<string | null>(null);
 
   async function refresh() {
     try {
       const list = await api.listCases();
       setCases(list);
+      setLoadError(null);
     } catch (err) {
-      setError((err as Error).message);
+      setLoadError({ message: (err as Error).message, retry: refresh });
     }
   }
 
@@ -27,12 +34,12 @@ export default function HomePage() {
 
   async function handleGenerate() {
     setGenerating(true);
-    setError(null);
+    setGenerateError(null);
     try {
       const { caseId } = await api.simulateCase();
       window.location.href = `/cases/${caseId}`;
     } catch (err) {
-      setError((err as Error).message);
+      setGenerateError({ message: (err as Error).message, retry: handleGenerate });
       setGenerating(false);
     }
   }
@@ -51,9 +58,25 @@ export default function HomePage() {
 
       <hr className="hairline-divider" />
 
-      {error && <p className={styles.error}>ERROR // {error}</p>}
+      {loadError && (
+        <div className={styles.errorRow}>
+          <p className={styles.error}>ERROR // {loadError.message}</p>
+          <button className="btn" onClick={loadError.retry}>
+            Retry
+          </button>
+        </div>
+      )}
 
-      {cases === null && !error && <p className="mono-small">Loading case index…</p>}
+      {generateError && (
+        <div className={styles.errorRow}>
+          <p className={styles.error}>ERROR // {generateError.message}</p>
+          <button className="btn" onClick={generateError.retry}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      {cases === null && !loadError && <p className="mono-small">Loading case index…</p>}
 
       {cases?.length === 0 && (
         <div className={styles.empty}>

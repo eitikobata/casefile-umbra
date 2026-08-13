@@ -11,46 +11,68 @@ import { EvidenceCard } from '@/components/EvidenceCard';
 import { VeritasPanel } from '@/components/VeritasPanel';
 import styles from './page.module.css';
 
+interface ActionError {
+  message: string;
+  retry: () => void;
+}
+
 export default function CaseDetailPage() {
   const params = useParams<{ id: string }>();
   const caseId = params.id;
 
   const [caseFile, setCaseFile] = useState<CaseFile | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<ActionError | null>(null);
+  const [actionError, setActionError] = useState<ActionError | null>(null);
   const [pendingEcho, setPendingEcho] = useState<Set<string>>(new Set());
 
   const refresh = useCallback(async () => {
     try {
       const data = await api.getCase(caseId);
       setCaseFile(data);
+      setLoadError(null);
     } catch (err) {
-      setError((err as Error).message);
+      setLoadError({ message: (err as Error).message, retry: refresh });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [caseId]);
 
   useEffect(() => {
     refresh();
   }, [refresh]);
 
-  // Any pipeline event for this case is a cue to just refetch - the payloads
-  // are informative but the source of truth is always GET /cases/:id.
   useCaseSocket(caseId, () => {
     refresh();
   });
 
   async function handleRunEcho(evidenceId: string) {
+    setActionError(null);
     setPendingEcho((prev) => new Set(prev).add(evidenceId));
     try {
       await api.runEcho(caseId, evidenceId);
     } catch (err) {
-      setError((err as Error).message);
+      // Bug fixed here: this id used to stay stuck in pendingEcho forever on
+      // failure, leaving the button permanently disabled with no way to retry.
+      setPendingEcho((prev) => {
+        const next = new Set(prev);
+        next.delete(evidenceId);
+        return next;
+      });
+      setActionError({
+        message: (err as Error).message,
+        retry: () => handleRunEcho(evidenceId),
+      });
     }
   }
 
-  if (error) {
+  if (loadError) {
     return (
       <main className={styles.main}>
-        <p className={styles.error}>ERROR // {error}</p>
+        <p className={styles.error}>ERROR // {loadError.message}</p>
+        <button className="btn" onClick={loadError.retry}>
+          Retry
+        </button>
+        <br />
+        <br />
         <Link href="/" className="mono-small">
           ← back to case index
         </Link>
@@ -88,6 +110,15 @@ export default function CaseDetailPage() {
       </header>
 
       <hr className="hairline-divider" />
+
+      {actionError && (
+        <div className={styles.actionError}>
+          <p className={styles.error}>ERROR // {actionError.message}</p>
+          <button className="btn" onClick={actionError.retry}>
+            Retry
+          </button>
+        </div>
+      )}
 
       {isGenerating ? (
         <p className={styles.generating}>

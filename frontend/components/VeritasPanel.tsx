@@ -42,7 +42,7 @@ export function VeritasPanel({ caseId, disabled }: VeritasPanelProps) {
       />
 
       <button className="btn btn-primary" onClick={handleAsk} disabled={disabled || loading}>
-        {loading ? 'Cross-referencing…' : 'Query VERITAS'}
+        {loading ? 'Cross-referencing…' : error ? 'Retry Query' : 'Query VERITAS'}
       </button>
 
       {disabled && (
