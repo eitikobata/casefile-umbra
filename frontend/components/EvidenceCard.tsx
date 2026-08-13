@@ -35,13 +35,13 @@ export function EvidenceCard({ evidence, onRunEcho, echoPending }: EvidenceCardP
         </p>
       )}
 
-      {evidence.kind === 'AUDIO' && evidence.status === 'RAW' && (
+      {evidence.kind === 'AUDIO' && (evidence.status === 'RAW' || evidence.status === 'FAILED') && (
         <button
           className="btn"
           onClick={() => onRunEcho(evidence.id)}
           disabled={echoPending}
         >
-          {echoPending ? 'ECHO listening…' : 'Run ECHO'}
+          {echoPending ? 'ECHO listening…' : evidence.status === 'FAILED' ? 'Retry ECHO' : 'Run ECHO'}
         </button>
       )}
 

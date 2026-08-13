@@ -1,4 +1,4 @@
 {
-  "/cases/[id]/page": "app/cases/[id]/page.js",
-  "/page": "app/page.js"
+  "/page": "app/page.js",
+  "/cases/[id]/page": "app/cases/[id]/page.js"
 }
