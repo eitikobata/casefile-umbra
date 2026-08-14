@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { playOnce } from '@/lib/audioSync';
 import type { CaseFile } from '@/lib/types';
 import { CaseRow } from '@/components/CaseRow';
 import styles from './page.module.css';
@@ -35,6 +36,7 @@ export default function HomePage() {
   async function handleGenerate() {
     setGenerating(true);
     setGenerateError(null);
+    playOnce('/sounds/select-confirm.mp3', 0.5);
     try {
       const { caseId } = await api.simulateCase();
       window.location.href = `/cases/${caseId}`;

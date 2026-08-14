@@ -4,6 +4,28 @@ import { ConfigService } from '@nestjs/config';
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
 /**
+ * Thrown when Gemini itself is the problem (rate-limited or overloaded),
+ * not our code. Callers use this to show the user "the AI is busy, try
+ * again" instead of a generic application error - those are different
+ * situations and deserve different messages.
+ */
+export class GeminiUnavailableError extends Error {
+  readonly code = 'AI_UNAVAILABLE';
+  constructor(context: string) {
+    super(`AI_UNAVAILABLE: Gemini is temporarily overloaded (${context}).`);
+  }
+}
+
+/** Throws GeminiUnavailableError for 429/503, a plain Error otherwise. */
+async function assertOk(res: Response, context: string): Promise<void> {
+  if (res.ok) return;
+  if (res.status === 429 || res.status === 503) {
+    throw new GeminiUnavailableError(context);
+  }
+  throw new Error(`Gemini ${context} failed: ${res.status} ${await res.text()}`);
+}
+
+/**
  * Gemini TTS returns raw 16-bit PCM samples, not a real WAV file (their own
  * docs wrap the output with Python's `wave` module before saving it). We
  * have to build the RIFF/fmt/data header ourselves before sending this
@@ -19,8 +41,8 @@ function pcmToWav(pcm: Buffer, sampleRate = 24000, channels = 1, bitsPerSample =
   header.writeUInt32LE(36 + pcm.length, 4);
   header.write('WAVE', 8);
   header.write('fmt ', 12);
-  header.writeUInt32LE(16, 16); // fmt chunk size
-  header.writeUInt16LE(1, 20); // PCM format
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
   header.writeUInt16LE(channels, 22);
   header.writeUInt32LE(sampleRate, 24);
   header.writeUInt32LE(byteRate, 28);
@@ -68,11 +90,6 @@ export class GeminiService {
     };
   }
 
-  /**
-   * Generates N testimonies from a template-rolled case skeleton.
-   * One of the testimonies must contain a subtle contradiction (time, color, who was present).
-   * Returns strict JSON - the "answer key" (hasPlantedInconsistency) comes along for internal validation.
-   */
   async generateCaseNarrative(params: {
     crimeType: string;
     sector: string;
@@ -104,10 +121,7 @@ Respond ONLY with valid JSON, no markdown, no text outside the JSON, in this for
       headers: this.headers(),
       body: JSON.stringify(body),
     });
-
-    if (!res.ok) {
-      throw new Error(`Gemini generateCaseNarrative failed: ${res.status} ${await res.text()}`);
-    }
+    await assertOk(res, 'generateCaseNarrative');
 
     const data = await res.json();
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '{}';
@@ -115,9 +129,6 @@ Respond ONLY with valid JSON, no markdown, no text outside the JSON, in this for
     return { title: parsed.title, testimonies: parsed.testimonies };
   }
 
-  /**
-   * VERITAS: receives the question + the evidence brought back by semantic search (top-k) and answers.
-   */
   async answerWithContext(question: string, contextChunks: string[]): Promise<string> {
     const prompt = `You are VERITAS, an investigative analysis system. Answer the investigator's question using ONLY the evidence below. If you point out an inconsistency, cite which excerpts contradict each other.
 
@@ -136,18 +147,12 @@ Question: ${question}`;
       headers: this.headers(),
       body: JSON.stringify(body),
     });
-
-    if (!res.ok) {
-      throw new Error(`Gemini answerWithContext failed: ${res.status} ${await res.text()}`);
-    }
+    await assertOk(res, 'answerWithContext');
 
     const data = await res.json();
     return data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
   }
 
-  /**
-   * Generates the embedding for a text. Uses MRL to truncate to GEMINI_EMBEDDING_DIMENSIONS (default 768).
-   */
   async embedText(text: string): Promise<number[]> {
     const body = {
       model: `models/${this.embeddingModel}`,
@@ -160,18 +165,12 @@ Question: ${question}`;
       headers: this.headers(),
       body: JSON.stringify(body),
     });
-
-    if (!res.ok) {
-      throw new Error(`Gemini embedText failed: ${res.status} ${await res.text()}`);
-    }
+    await assertOk(res, 'embedText');
 
     const data = await res.json();
     return data.embedding?.values ?? [];
   }
 
-  /**
-   * ECHO step 1: generates audio (base64 PCM/WAV) from a text testimony.
-   */
   async synthesizeSpeech(text: string, voice = 'Kore'): Promise<Buffer> {
     const body = {
       contents: [{ role: 'user', parts: [{ text: `Say in a formal testimony tone: ${text}` }] }],
@@ -186,10 +185,7 @@ Question: ${question}`;
       headers: this.headers(),
       body: JSON.stringify(body),
     });
-
-    if (!res.ok) {
-      throw new Error(`Gemini synthesizeSpeech failed: ${res.status} ${await res.text()}`);
-    }
+    await assertOk(res, 'synthesizeSpeech');
 
     const data = await res.json();
     const audioB64 = data.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
@@ -198,9 +194,6 @@ Question: ${question}`;
     return pcmToWav(pcm);
   }
 
-  /**
-   * ECHO step 2: transcribes the generated audio (replaces Whisper - Gemini does native audio understanding).
-   */
   async transcribeAudio(audioBuffer: Buffer, mimeType = 'audio/wav'): Promise<string> {
     const body = {
       contents: [
@@ -219,18 +212,12 @@ Question: ${question}`;
       headers: this.headers(),
       body: JSON.stringify(body),
     });
-
-    if (!res.ok) {
-      throw new Error(`Gemini transcribeAudio failed: ${res.status} ${await res.text()}`);
-    }
+    await assertOk(res, 'transcribeAudio');
 
     const data = await res.json();
     return data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
   }
 
-  /**
-   * RETINA: generates a text description/report for "image evidence" (MVP does not generate a real image).
-   */
   async generateImageDescription(context: string): Promise<string> {
     const prompt = `Write a short forensic report (3-4 sentences) describing a scene photo related to: ${context}. Focus on visible objective details (objects, positions, lighting).`;
 
@@ -241,10 +228,7 @@ Question: ${question}`;
       headers: this.headers(),
       body: JSON.stringify(body),
     });
-
-    if (!res.ok) {
-      throw new Error(`Gemini generateImageDescription failed: ${res.status} ${await res.text()}`);
-    }
+    await assertOk(res, 'generateImageDescription');
 
     const data = await res.json();
     return data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';

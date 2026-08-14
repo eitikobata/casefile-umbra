@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import styles from './VeritasPanel.module.css';
 
 interface VeritasPanelProps {
@@ -14,15 +14,21 @@ export function VeritasPanel({ caseId, disabled }: VeritasPanelProps) {
   const [answer, setAnswer] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [aiUnavailable, setAiUnavailable] = useState(false);
 
   async function handleAsk() {
     setLoading(true);
     setError(null);
+    setAiUnavailable(false);
     try {
       const result = await api.askVeritas(caseId, question.trim() || undefined);
       setAnswer(result.answer);
     } catch (err) {
-      setError((err as Error).message);
+      if (err instanceof ApiError && err.code === 'AI_UNAVAILABLE') {
+        setAiUnavailable(true);
+      } else {
+        setError((err as Error).message);
+      }
     } finally {
       setLoading(false);
     }
@@ -42,12 +48,19 @@ export function VeritasPanel({ caseId, disabled }: VeritasPanelProps) {
       />
 
       <button className="btn btn-primary" onClick={handleAsk} disabled={disabled || loading}>
-        {loading ? 'Cross-referencing…' : error ? 'Retry Query' : 'Query VERITAS'}
+        {loading ? 'Cross-referencing…' : error || aiUnavailable ? 'Retry Query' : 'Query VERITAS'}
       </button>
 
       {disabled && (
         <p className="mono-small">
           No evidence indexed yet. Run ECHO on audio evidence and wait for indexing to finish.
+        </p>
+      )}
+
+      {aiUnavailable && (
+        <p className={styles.notice}>
+          VERITAS network is overloaded right now — this isn't an app error, the AI service itself
+          is temporarily unavailable. Try again in a moment.
         </p>
       )}
 

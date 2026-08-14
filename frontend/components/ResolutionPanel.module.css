@@ -1,0 +1,135 @@
+.panel {
+  padding: 1.1rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.25rem 0;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid transparent;
+}
+
+.option:hover {
+  border-color: var(--border-hairline);
+}
+
+.option input {
+  accent-color: var(--cyan);
+}
+
+.error {
+  color: var(--amber);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+}
+
+.notice {
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  border-left: 2px solid var(--cyan-dim);
+  padding-left: 0.6rem;
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+}
+
+.loadingLabel {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: 0.08em;
+  color: var(--cyan-glow);
+  text-shadow: 0 0 8px rgba(143, 243, 255, 0.5);
+}
+
+.bar {
+  height: 6px;
+  background: var(--bg-panel-raised);
+  border: 1px solid var(--border-hairline);
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, var(--cyan-glow), transparent);
+  animation: sweep 1s linear infinite;
+}
+
+@keyframes sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+.resultBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.solved {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  letter-spacing: 0.08em;
+  color: var(--cyan-glow);
+  text-shadow: 0 0 10px rgba(143, 243, 255, 0.6);
+  margin: 0;
+}
+
+.warning {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  letter-spacing: 0.08em;
+  color: var(--amber);
+  margin: 0;
+}
+
+.failed {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  letter-spacing: 0.08em;
+  color: var(--amber);
+  text-shadow: 0 0 10px rgba(232, 162, 63, 0.5);
+  margin: 0;
+}
+
+.narrative {
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 0.75rem;
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barFill {
+    animation: none;
+  }
+}

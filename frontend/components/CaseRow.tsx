@@ -26,6 +26,8 @@ export function CaseRow({ caseFile, locked, onSelectStart, onSelectCancel }: Cas
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>('idle');
   const [flickerOn, setFlickerOn] = useState(false);
+  const [travelDurationMs, setTravelDurationMs] = useState(900);
+  const [reticleSettled, setReticleSettled] = useState(false);
   const hoveredRef = useRef(false);
   const activeHandle = useRef<{ cancel: () => void } | null>(null);
 
@@ -43,8 +45,16 @@ export function CaseRow({ caseFile, locked, onSelectStart, onSelectCancel }: Cas
     if (locked || phase !== 'idle') return;
     onSelectStart();
     setPhase('traveling');
+    setReticleSettled(false);
 
     activeHandle.current = playWithPeakSync('/sounds/select-travel.mp3', {
+      onStart: (durationMs) => {
+        setTravelDurationMs(durationMs);
+        // Paint the offset starting position first, then trigger the CSS
+        // transition on the next frame - without the double rAF the browser
+        // can coalesce both states into one paint and the swoop never shows.
+        requestAnimationFrame(() => requestAnimationFrame(() => setReticleSettled(true)));
+      },
       onSettle: () => {
         setPhase('arriving');
         activeHandle.current = playWithPeakSync('/sounds/select-arrive.mp3', {
@@ -69,6 +79,7 @@ export function CaseRow({ caseFile, locked, onSelectStart, onSelectCancel }: Cas
       activeHandle.current?.cancel();
       setPhase('idle');
       setFlickerOn(false);
+      setReticleSettled(false);
       onSelectCancel();
     }
   }
@@ -108,7 +119,13 @@ export function CaseRow({ caseFile, locked, onSelectStart, onSelectCancel }: Cas
         )}
       </div>
 
-      {active && <div className={styles.reticle} aria-hidden />}
+      {active && (
+        <div
+          className={`${styles.reticle} ${reticleSettled ? styles.reticleSettled : styles.reticleEntering}`}
+          style={{ transitionDuration: `${travelDurationMs}ms` }}
+          aria-hidden
+        />
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { Processor, WorkerHost, InjectQueue } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job, Queue } from 'bullmq';
 import { EvidenceKind, EvidenceStatus } from '@prisma/client';
-import { GeminiService } from '../gemini/gemini.service';
+import { GeminiService, GeminiUnavailableError } from '../gemini/gemini.service';
 import { CasesService } from '../cases/cases.service';
 import { EvidenceService } from '../evidence/evidence.service';
 import { EventsGateway } from '../events/events.gateway';
@@ -94,7 +94,10 @@ export class GenerationProcessor extends WorkerHost {
       this.events.emitCaseUpdate(caseId, 'CASE_READY', { title: narrative.title });
     } catch (err) {
       this.logger.error(`Failed generating case ${caseId}`, err as Error);
-      this.events.emitCaseUpdate(caseId, 'FAILED', { error: (err as Error).message });
+      this.events.emitCaseUpdate(caseId, 'FAILED', {
+        error: (err as Error).message,
+        code: err instanceof GeminiUnavailableError ? err.code : undefined,
+      });
       throw err;
     }
   }

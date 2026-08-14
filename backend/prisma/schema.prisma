@@ -22,6 +22,8 @@ enum CaseStatus {
   OPEN
   UNDER_REVIEW
   CLOSED
+  SOLVED // player correctly accused the lying witness
+  FAILED // player used both accusation attempts incorrectly
 }
 
 enum EvidenceKind {
@@ -51,6 +53,10 @@ model Case {
 
   // internal answer key, only filled for SIMULATION cases: which evidence has the planted inconsistency
   plantedInconsistencyEvidenceId String?
+
+  // resolution game: player accuses which evidence's source is lying
+  accusationAttempts Int       @default(0)
+  resolvedAt         DateTime?
 
   evidences Evidence[]
   queries   VeritasQuery[]

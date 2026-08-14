@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useCaseSocket } from '@/lib/useCaseSocket';
@@ -9,12 +8,17 @@ import type { CaseFile } from '@/lib/types';
 import { StatusBadge } from '@/components/StatusBadge';
 import { EvidenceCard } from '@/components/EvidenceCard';
 import { VeritasPanel } from '@/components/VeritasPanel';
+import { ResolutionPanel } from '@/components/ResolutionPanel';
+import { BackButton } from '@/components/BackButton';
 import styles from './page.module.css';
 
 interface ActionError {
   message: string;
   retry: () => void;
 }
+
+const AI_UNAVAILABLE_MESSAGE =
+  "The AI service is temporarily overloaded — this isn't an app error, try again shortly.";
 
 export default function CaseDetailPage() {
   const params = useParams<{ id: string }>();
@@ -42,14 +46,24 @@ export default function CaseDetailPage() {
 
   useCaseSocket(caseId, (event) => {
     refresh();
-    // Clear the pending flag once this evidence's ECHO actually finishes -
-    // was previously only cleared on failure, leaking state on success.
+
     if (event.evidenceId && (event.stage === 'ECHO_DONE' || event.stage === 'FAILED')) {
       setPendingEcho((prev) => {
         if (!prev.has(event.evidenceId as string)) return prev;
         const next = new Set(prev);
         next.delete(event.evidenceId as string);
         return next;
+      });
+    }
+
+    if (event.stage === 'FAILED') {
+      const isAiUnavailable = event.code === 'AI_UNAVAILABLE';
+      const evidenceId = event.evidenceId as string | undefined;
+      setActionError({
+        message: isAiUnavailable
+          ? AI_UNAVAILABLE_MESSAGE
+          : ((event.error as string) ?? 'Something went wrong.'),
+        retry: evidenceId ? () => handleRunEcho(evidenceId) : () => refresh(),
       });
     }
   });
@@ -60,8 +74,6 @@ export default function CaseDetailPage() {
     try {
       await api.runEcho(caseId, evidenceId);
     } catch (err) {
-      // This id used to stay stuck in pendingEcho forever on failure too,
-      // leaving the button permanently disabled with no way to retry.
       setPendingEcho((prev) => {
         const next = new Set(prev);
         next.delete(evidenceId);
@@ -83,9 +95,7 @@ export default function CaseDetailPage() {
         </button>
         <br />
         <br />
-        <Link href="/" className="mono-small">
-          ← back to case index
-        </Link>
+        <BackButton href="/" />
       </main>
     );
   }
@@ -103,9 +113,7 @@ export default function CaseDetailPage() {
 
   return (
     <main className={styles.main}>
-      <Link href="/" className="mono-small">
-        ← case index
-      </Link>
+      <BackButton href="/" />
 
       <header className={styles.header}>
         <div>
@@ -150,6 +158,10 @@ export default function CaseDetailPage() {
           </section>
 
           <VeritasPanel caseId={caseId} disabled={!hasIndexedEvidence} />
+
+          {caseFile.origin === 'SIMULATION' && caseFile.plantedInconsistencyEvidenceId && (
+            <ResolutionPanel caseFile={caseFile} onResolved={refresh} />
+          )}
         </>
       )}
     </main>

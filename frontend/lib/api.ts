@@ -6,6 +6,20 @@ export function audioUrl(caseId: string, evidenceId: string): string {
   return `${API_URL}/cases/${caseId}/evidence/${evidenceId}/audio`;
 }
 
+/**
+ * Error carrying a machine-readable `code` when the backend provides one
+ * (e.g. 'AI_UNAVAILABLE' when Gemini itself is overloaded, not our app).
+ * Callers can branch on `.code` to show a friendlier message than the raw
+ * error text.
+ */
+export class ApiError extends Error {
+  code?: string;
+  constructor(message: string, code?: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
@@ -14,8 +28,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 
   if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`${init?.method ?? 'GET'} ${path} failed: ${res.status} ${body}`);
+    let code: string | undefined;
+    let message = `${init?.method ?? 'GET'} ${path} failed: ${res.status}`;
+    try {
+      const body = await res.json();
+      if (body?.code) code = body.code;
+      if (typeof body?.message === 'string') message = body.message;
+    } catch {
+      // body wasn't JSON - keep the generic message above
+    }
+    throw new ApiError(message, code);
   }
 
   if (res.status === 204) return undefined as T;
@@ -36,4 +58,9 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ question }),
     }),
+  accuse: (caseId: string, evidenceId: string) =>
+    request<{ correct: boolean; finalAttempt: boolean; narrative: string }>(
+      `/cases/${caseId}/accuse`,
+      { method: 'POST', body: JSON.stringify({ evidenceId }) },
+    ),
 };

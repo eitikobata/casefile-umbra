@@ -2,7 +2,7 @@ import { Processor, WorkerHost, InjectQueue } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job, Queue } from 'bullmq';
 import { EvidenceStatus } from '@prisma/client';
-import { GeminiService } from '../gemini/gemini.service';
+import { GeminiService, GeminiUnavailableError } from '../gemini/gemini.service';
 import { EvidenceService } from '../evidence/evidence.service';
 import { EventsGateway } from '../events/events.gateway';
 import { AudioStorageService } from '../audio-storage/audio-storage.service';
@@ -60,6 +60,7 @@ export class EchoProcessor extends WorkerHost {
       await this.evidence.updateStatus(evidenceId, EvidenceStatus.FAILED);
       this.events.emitEvidenceUpdate(item.caseId, evidenceId, 'FAILED', {
         error: (err as Error).message,
+        code: err instanceof GeminiUnavailableError ? err.code : undefined,
       });
       throw err;
     }

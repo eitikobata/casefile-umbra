@@ -61,6 +61,17 @@
   inset: 4px;
   pointer-events: none;
   border: 1px solid var(--cyan-glow);
+  transition-property: transform, opacity;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.reticleEntering {
+  transform: scale(1.8) translateY(-56px);
+  opacity: 0.12;
+}
+
+.reticleSettled {
+  transform: scale(1) translateY(0);
   opacity: 0.6;
 }
 

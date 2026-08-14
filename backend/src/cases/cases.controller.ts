@@ -2,9 +2,16 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestj
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { v4 as uuid } from 'uuid';
+import { IsString, MinLength } from 'class-validator';
 import { CaseOrigin } from '@prisma/client';
 import { CasesService } from './cases.service';
 import { CreateCaseDto } from './dto/create-case.dto';
+
+class AccuseDto {
+  @IsString()
+  @MinLength(1)
+  evidenceId: string;
+}
 
 @Controller('cases')
 export class CasesController {
@@ -43,5 +50,11 @@ export class CasesController {
     await this.generationQueue.add('generate-case', { caseId: shell.id, jobKey: uuid() });
 
     return { caseId: shell.id, queued: true };
+  }
+
+  // The resolution game: accuse a witness's evidence of being the lie.
+  @Post(':id/accuse')
+  accuse(@Param('id') id: string, @Body() dto: AccuseDto) {
+    return this.cases.accuse(id, dto.evidenceId);
   }
 }

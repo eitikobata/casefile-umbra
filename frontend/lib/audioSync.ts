@@ -94,7 +94,11 @@ async function analyze(url: string, opts: AnalyzeOptions = {}): Promise<Analyzed
  */
 export function playWithPeakSync(
   url: string,
-  handlers: { onPeak?: (index: number, total: number) => void; onSettle?: () => void },
+  handlers: {
+    onStart?: (durationMs: number) => void;
+    onPeak?: (index: number, total: number) => void;
+    onSettle?: () => void;
+  },
   opts?: AnalyzeOptions,
 ): { cancel: () => void } {
   let cancelled = false;
@@ -104,6 +108,7 @@ export function playWithPeakSync(
   analyze(url, opts)
     .then(({ peaksMs, durationMs }) => {
       if (cancelled) return;
+      handlers.onStart?.(durationMs);
       audio.play().catch(() => {});
       peaksMs.forEach((offset, i) => {
         timers.push(setTimeout(() => handlers.onPeak?.(i, peaksMs.length), offset));

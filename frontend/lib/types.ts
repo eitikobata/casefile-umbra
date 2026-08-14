@@ -1,5 +1,5 @@
 export type CaseOrigin = 'MANUAL' | 'SIMULATION';
-export type CaseStatus = 'OPEN' | 'UNDER_REVIEW' | 'CLOSED';
+export type CaseStatus = 'OPEN' | 'UNDER_REVIEW' | 'CLOSED' | 'SOLVED' | 'FAILED';
 export type EvidenceKind = 'TEXT' | 'AUDIO' | 'IMAGE';
 export type EvidenceStatus =
   | 'RAW'
@@ -33,6 +33,7 @@ export interface CaseFile {
   origin: CaseOrigin;
   status: CaseStatus;
   plantedInconsistencyEvidenceId: string | null;
+  accusationAttempts: number;
   createdAt: string;
   updatedAt: string;
   evidences: Evidence[];

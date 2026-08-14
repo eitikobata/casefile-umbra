@@ -26,6 +26,14 @@
   font-size: 0.85rem;
 }
 
+.notice {
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  border-left: 2px solid var(--cyan-dim);
+  padding-left: 0.6rem;
+}
+
 .answer {
   font-family: var(--font-body);
   font-size: 0.92rem;

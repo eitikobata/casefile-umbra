@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { playWithPeakSync } from '@/lib/audioSync';
 import styles from './RetinaViewer.module.css';
 
@@ -10,12 +10,39 @@ interface RetinaViewerProps {
 }
 
 const ZOOM_AUDIO = '/sounds/zoom-in.mp3';
+const SCENE_IMAGES = [
+  '/images/retina/scene-1.webp',
+  '/images/retina/scene-2.webp',
+  '/images/retina/scene-3.webp',
+  '/images/retina/scene-4.webp',
+  '/images/retina/scene-5.webp',
+  '/images/retina/scene-6.webp',
+];
+
+function shuffled<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 export function RetinaViewer({ report, onClose }: RetinaViewerProps) {
   const [frame, setFrame] = useState(0);
   const [totalFrames, setTotalFrames] = useState(1);
   const [settled, setSettled] = useState(false);
   const [revealedChars, setRevealedChars] = useState(0);
+
+  // Shuffled once per open, and a final image picked independently at random
+  // so the scanner always lands on a genuinely random shot, not just
+  // "whatever the cycle count happened to land on."
+  const orderRef = useRef(shuffled(SCENE_IMAGES));
+  const finalImageRef = useRef(SCENE_IMAGES[Math.floor(Math.random() * SCENE_IMAGES.length)]);
+
+  const currentImage = settled
+    ? finalImageRef.current
+    : orderRef.current[frame % orderRef.current.length];
 
   useEffect(() => {
     const handle = playWithPeakSync(ZOOM_AUDIO, {
@@ -45,14 +72,23 @@ export function RetinaViewer({ report, onClose }: RetinaViewerProps) {
           </button>
         </div>
 
-        {!settled ? (
-          <div className={styles.projector}>
-            <div className={styles.grid} style={{ opacity: 0.3 + (frame / totalFrames) * 0.5 }} />
+        <div className={styles.projector}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            key={currentImage}
+            src={currentImage}
+            alt=""
+            className={`${styles.sceneImage} ${settled ? styles.sceneSettled : styles.sceneScanning}`}
+          />
+          <div className={styles.grid} />
+          {!settled && (
             <span className={styles.frameCounter}>
               FRAME {frame}/{totalFrames}
             </span>
-          </div>
-        ) : (
+          )}
+        </div>
+
+        {settled && (
           <div className={styles.report}>
             <p className="mono-small">ANALYSIS COMPLETE</p>
             <p className={styles.reportText}>
