@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "packageManager": "npm",
+  "testRunner": "jest",
+  "jest": {
+    "configFile": "jest.config.js"
+  },
+  "mutate": [
+    "src/ai-router/**/*.ts",
+    "src/cases/resolution-flavor.ts",
+    "src/gemini/voices.ts",
+    "src/cleanup/cleanup.controller.ts",
+    "src/cleanup/cleanup.scheduler.ts",
+    "src/events/events.gateway.ts",
+    "src/veritas/veritas.service.ts",
+    "src/veritas/veritas.controller.ts",
+    "!src/**/*.spec.ts"
+  ],
+  "reporters": ["clear-text", "progress", "html"],
+  "coverageAnalysis": "perTest",
+  "thresholds": { "high": 100, "low": 100, "break": 100 }
+}

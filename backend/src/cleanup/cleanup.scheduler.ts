@@ -13,6 +13,10 @@ export class CleanupScheduler implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
+    // Stryker disable next-line StringLiteral: the default value here is only
+    // ever compared via `!== 'false'` below, so any string other than the
+    // literal 'false' is behaviorally identical to 'true' - mutating this
+    // default is a true equivalent mutant, not a gap in test coverage.
     const enabled = this.config.get<string>('CLEANUP_ENABLED', 'true') !== 'false';
     if (!enabled) {
       this.logger.warn('Cleanup sweep disabled via CLEANUP_ENABLED=false.');

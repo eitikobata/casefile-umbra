@@ -24,7 +24,7 @@ async function bootstrap() {
   const port = config.get<number>('PORT', 3000);
   await app.listen(port);
   // eslint-disable-next-line no-console
-  console.log(`[UMBRA] backend up on :${port}`);
+  console.log(`[UMBRA] backend up on :${port} (MCP at /mcp)`);
 }
 
 bootstrap();

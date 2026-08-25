@@ -4,6 +4,7 @@ import { BullModule } from '@nestjs/bullmq';
 
 import { PrismaModule } from './prisma/prisma.module';
 import { GeminiModule } from './gemini/gemini.module';
+import { AiRouterModule } from './ai-router/ai-router.module';
 import { AudioStorageModule } from './audio-storage/audio-storage.module';
 import { CasesModule } from './cases/cases.module';
 import { EvidenceModule } from './evidence/evidence.module';
@@ -13,6 +14,7 @@ import { IndexingModule } from './indexing/indexing.module';
 import { VeritasModule } from './veritas/veritas.module';
 import { EventsModule } from './events/events.module';
 import { CleanupModule } from './cleanup/cleanup.module';
+import { McpModule } from './mcp/mcp.module';
 
 @Module({
   imports: [
@@ -26,6 +28,7 @@ import { CleanupModule } from './cleanup/cleanup.module';
     }),
     PrismaModule,
     GeminiModule,
+    AiRouterModule,
     AudioStorageModule,
     EventsModule,
     CasesModule,
@@ -35,6 +38,7 @@ import { CleanupModule } from './cleanup/cleanup.module';
     IndexingModule,
     VeritasModule,
     CleanupModule,
+    McpModule,
   ],
 })
 export class AppModule {}

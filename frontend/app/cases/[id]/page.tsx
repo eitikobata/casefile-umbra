@@ -20,6 +20,9 @@ interface ActionError {
 const AI_UNAVAILABLE_MESSAGE =
   "The AI service is temporarily overloaded — this isn't an app error, try again shortly.";
 
+const GENERATION_FAILED_MESSAGE =
+  'Case generation failed. The error details from that attempt are gone (this page was reloaded after it happened), but retrying will start a clean attempt.';
+
 export default function CaseDetailPage() {
   const params = useParams<{ id: string }>();
   const caseId = params.id;
@@ -63,10 +66,23 @@ export default function CaseDetailPage() {
         message: isAiUnavailable
           ? AI_UNAVAILABLE_MESSAGE
           : ((event.error as string) ?? 'Something went wrong.'),
-        retry: evidenceId ? () => handleRunEcho(evidenceId) : () => refresh(),
+        retry: evidenceId ? () => handleRunEcho(evidenceId) : () => handleRegenerate(),
       });
     }
   });
+
+  async function handleRegenerate() {
+    setActionError(null);
+    try {
+      await api.regenerateCase(caseId);
+      // Backend resets the title to the placeholder before re-queuing, so
+      // this refresh flips isGenerating back on right away - no separate
+      // "retrying" state needed, it's the same screen as first generation.
+      await refresh();
+    } catch (err) {
+      setActionError({ message: (err as Error).message, retry: () => handleRegenerate() });
+    }
+  }
 
   async function handleRunEcho(evidenceId: string) {
     setActionError(null);
@@ -109,7 +125,16 @@ export default function CaseDetailPage() {
   }
 
   const hasIndexedEvidence = caseFile.evidences.some((e) => e.status === 'INDEXED');
-  const isGenerating = caseFile.title === 'Case file in progress...';
+  const generationFailed = caseFile.status === 'GENERATION_FAILED';
+  const isGenerating = !generationFailed && caseFile.title === 'Case file in progress...';
+
+  // actionError comes from a live socket event and only exists for the
+  // duration of this page visit. generationFailed comes from the database,
+  // so it's what shows up if you land here after a failure that happened
+  // earlier (or in a different tab) - same banner, same retry button,
+  // just a generic message since the specific error text wasn't persisted.
+  const effectiveError =
+    actionError ?? (generationFailed ? { message: GENERATION_FAILED_MESSAGE, retry: handleRegenerate } : null);
 
   return (
     <main className={styles.main}>
@@ -129,10 +154,10 @@ export default function CaseDetailPage() {
 
       <hr className="hairline-divider" />
 
-      {actionError && (
+      {effectiveError && (
         <div className={styles.actionError}>
-          <p className={styles.error}>ERROR // {actionError.message}</p>
-          <button className="btn" onClick={actionError.retry}>
+          <p className={styles.error}>ERROR // {effectiveError.message}</p>
+          <button className="btn" onClick={effectiveError.retry}>
             Retry
           </button>
         </div>

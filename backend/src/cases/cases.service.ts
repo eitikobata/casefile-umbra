@@ -53,6 +53,45 @@ export class CasesService {
     return this.prisma.case.update({ where: { id }, data: { summary, status: CaseStatus.UNDER_REVIEW } });
   }
 
+  markGenerationFailed(id: string) {
+    return this.prisma.case.update({ where: { id }, data: { status: CaseStatus.GENERATION_FAILED } });
+  }
+
+  /**
+   * Wipes whatever evidence a failed generation attempt managed to create
+   * before it died, and puts the case shell back in the exact "just
+   * created, waiting on the queue" state - same title placeholder, same
+   * empty sector/crimeType - so GenerationProcessor can run against it as
+   * if it were brand new. Without this, a retry after a partial failure
+   * (e.g. testimonies created, image report generation is what failed)
+   * would call generateCaseNarrative again and end up with two sets of
+   * witnesses for the same case.
+   */
+  async resetForRegeneration(id: string) {
+    const found = await this.prisma.case.findUnique({ where: { id } });
+    if (!found) throw new NotFoundException(`Case ${id} not found`);
+
+    if (found.origin !== CaseOrigin.SIMULATION) {
+      throw new BadRequestException('Only simulated cases can be regenerated.');
+    }
+    if (found.status === CaseStatus.OPEN && found.title === 'Case file in progress...') {
+      throw new ConflictException('This case is already generating.');
+    }
+
+    await this.prisma.evidence.deleteMany({ where: { caseId: id } });
+    return this.prisma.case.update({
+      where: { id },
+      data: {
+        title: 'Case file in progress...',
+        sector: '',
+        crimeType: '',
+        summary: null,
+        status: CaseStatus.OPEN,
+        plantedInconsistencyEvidenceId: null,
+      },
+    });
+  }
+
   /**
    * The resolution game: player accuses a specific evidence's source of
    * lying. Two attempts total - correct on either attempt solves the case,

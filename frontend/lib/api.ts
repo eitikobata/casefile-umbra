@@ -48,6 +48,8 @@ export const api = {
   listCases: () => request<CaseFile[]>('/cases'),
   getCase: (id: string) => request<CaseFile>(`/cases/${id}`),
   simulateCase: () => request<{ caseId: string; queued: boolean }>('/cases/simulate', { method: 'POST' }),
+  regenerateCase: (id: string) =>
+    request<{ caseId: string; queued: boolean }>(`/cases/${id}/regenerate`, { method: 'POST' }),
   runEcho: (caseId: string, evidenceId: string) =>
     request<{ queued: boolean; evidenceId: string }>(
       `/cases/${caseId}/evidence/${evidenceId}/echo`,

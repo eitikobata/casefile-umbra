@@ -2,7 +2,8 @@ import { Processor, WorkerHost, InjectQueue } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job, Queue } from 'bullmq';
 import { EvidenceStatus } from '@prisma/client';
-import { GeminiService, GeminiUnavailableError } from '../gemini/gemini.service';
+import { GeminiService } from '../gemini/gemini.service';
+import { AiRouterService } from '../ai-router/ai-router.service';
 import { EvidenceService } from '../evidence/evidence.service';
 import { EventsGateway } from '../events/events.gateway';
 import { AudioStorageService } from '../audio-storage/audio-storage.service';
@@ -16,7 +17,12 @@ export class EchoProcessor extends WorkerHost {
   private readonly logger = new Logger(EchoProcessor.name);
 
   constructor(
+    // TTS has no free alternative among our providers, so this step stays
+    // on GeminiService directly - no router, no fallback chain, same as before.
     private readonly gemini: GeminiService,
+    // Transcription (audio -> text) does have a free alternative (Groq Whisper),
+    // so it goes through the router to free up more of Gemini's daily quota for TTS.
+    private readonly aiRouter: AiRouterService,
     private readonly evidence: EvidenceService,
     private readonly events: EventsGateway,
     private readonly audioStorage: AudioStorageService,
@@ -48,7 +54,7 @@ export class EchoProcessor extends WorkerHost {
       await this.audioStorage.save(evidenceId, wav);
       await this.evidence.markAudioSaved(evidenceId);
 
-      const transcript = await this.gemini.transcribeAudio(wav);
+      const transcript = await this.aiRouter.transcribeAudio(wav);
 
       await this.evidence.updateContent(evidenceId, transcript, EvidenceStatus.TRANSCRIBED);
       this.events.emitEvidenceUpdate(item.caseId, evidenceId, 'ECHO_DONE', { transcript });
@@ -60,7 +66,12 @@ export class EchoProcessor extends WorkerHost {
       await this.evidence.updateStatus(evidenceId, EvidenceStatus.FAILED);
       this.events.emitEvidenceUpdate(item.caseId, evidenceId, 'FAILED', {
         error: (err as Error).message,
-        code: err instanceof GeminiUnavailableError ? err.code : undefined,
+        // Works for both GeminiUnavailableError (thrown directly by the TTS
+        // call) and AiUnavailableError (thrown by the router's transcription
+        // fallback chain) - both use the same `code`, checked by shape
+        // rather than by class so the frontend's "AI is busy" branch doesn't
+        // care which one actually failed.
+        code: (err as { code?: string })?.code === 'AI_UNAVAILABLE' ? 'AI_UNAVAILABLE' : undefined,
       });
       throw err;
     }

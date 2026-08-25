@@ -29,6 +29,8 @@ RAG systems use — embed, index, retrieve, then generate only from what retriev
 5. Every pipeline step (audio synthesis, transcription, indexing, analysis, resolution) runs as a
    background job or a synchronous check, and pushes live status to the browser over WebSocket, so
    you watch the case assemble itself instead of staring at a spinner.
+6. The same archive is also queryable by any MCP client, over a small read-only tool server — see
+   [MCP Server](#mcp-server) below.
 
 ## The lore, and what it's actually doing
 
@@ -61,15 +63,50 @@ API utility (`frontend/lib/audioSync.ts`) analyzes each clip's real energy peaks
 loads and fires the visual beat exactly when the sound does. Swap in a different sound effect later
 and the sync recalculates itself; nothing needs to be re-timed by hand.
 
+## MCP Server
+
+The archive is also exposed as an [MCP](https://modelcontextprotocol.io) server at `/mcp`, so any
+MCP client — Claude, an agent, another tool — can query it directly instead of going through the
+UI. Three tools, all read-only:
+
+| Tool | What it does |
+|---|---|
+| `search_case_evidence` | Runs the same VERITAS RAG query the UI uses — grounded only in that case's indexed evidence, not general knowledge |
+| `get_case_summary` | Fetches a case's title, sector, crime type, status, and summary |
+| `list_cases` | Lists recent cases, skipping ones still generating or that failed to |
+
+Deliberately **not** exposed: case creation. Generating a new case runs the full pipeline —
+testimony, TTS, embeddings, across up to three AI providers — and letting a public MCP client
+trigger that on every call would defeat the whole point of the free-tier budget work described
+below. These three tools only ever query cases that already exist, and `get_case_summary` /
+`list_cases` explicitly select safe fields — never the resolution answer key, which would let a
+client "solve" any case by just reading it back.
+
+The endpoint sits behind a shared bearer token (`MCP_ACCESS_TOKEN`, fails closed if unset) and a
+daily call cap backed by Redis (`MCP_DAILY_CALL_LIMIT`) — `search_case_evidence` burns a real AI
+provider call each time, so this is the outer guard rail protecting the same free-tier budget
+`ai-router` manages internally.
+
+## Multi-provider AI, with fallback
+
+Text generation, transcription, and RAG synthesis don't run on Gemini alone — they try Groq first,
+fall back to OpenRouter, and fall back to Gemini last, with a small in-memory circuit breaker that
+skips a provider for a minute after it 429s instead of hammering it on every call. TTS and
+embeddings stay Gemini-only — Groq and OpenRouter don't offer either on their free tiers, confirmed
+live against their APIs rather than assumed from docs. The routing isn't arbitrary: Gemini's own
+free-tier budget is reserved for the two tasks that have no alternative, and the higher-volume
+providers absorb everything that can be done elsewhere.
+
 ## Architecture
 
 ```
                      ┌─────────────┐
    Next.js  ───────▶ │   NestJS    │ ───▶ Postgres + pgvector
-  (App Router)       │   backend   │ ───▶ Redis (BullMQ queues)
-                     └─────────────┘ ───▶ Gemini API (text, embeddings, TTS, audio understanding)
+  (App Router)       │   backend   │ ───▶ Redis (BullMQ queues + MCP rate limiting)
+                     └─────────────┘ ───▶ Groq / OpenRouter / Gemini (AI, with fallback)
                             │
-                            └──▶ Socket.IO ──▶ live pipeline status back to the browser
+                            ├──▶ Socket.IO ──▶ live pipeline status back to the browser
+                            └──▶ /mcp ──▶ read-only tools for external MCP clients
 ```
 
 Each pipeline stage — case generation, ECHO (audio), indexing, VERITAS (analysis), and a scheduled
@@ -102,10 +139,24 @@ data the server already has, so it answers immediately rather than round-trippin
 - **A self-clean sweep, on a schedule.** Synthetic demo cases don't live forever; a daily BullMQ job
   purges anything past a configurable age, audio files included, so a public demo link can't be
   used to quietly fill the disk.
+- **A failed case generation is persisted, not just broadcast.** The first version of this only
+  emitted a WebSocket event on failure — reload the page after the fact and a case that died
+  mid-generation looked identical to one still generating, forever, with no error and no way to
+  retry. A dedicated `GENERATION_FAILED` status fixes that: it's read on page load, not just caught
+  live.
+- **The MCP server is read-only for the same reason the AI router has a budget.** See
+  [MCP Server](#mcp-server) above — every design choice there (no case creation, safe field
+  selection, shared token, daily cap) exists to stop a public endpoint from becoming an unmetered
+  backdoor into a metered resource.
+- **The test suite is mutation-tested, not just coverage-tested.** Line coverage confirms code ran;
+  it doesn't confirm anything was actually checked. `ai-router` (the multi-provider fallback logic)
+  sits at 100% mutation score under [Stryker](https://stryker-mutator.io) — every artificial bug
+  Stryker introduces into that module gets caught by a failing test, not just executed by a passing
+  one. Coverage is expanding module by module rather than claimed for the whole codebase at once.
 
 ## Stack
 
-**Backend:** NestJS · Prisma · PostgreSQL + pgvector · BullMQ + Redis · Socket.IO · Gemini API
+**Backend:** NestJS · Prisma · PostgreSQL + pgvector · BullMQ + Redis · Socket.IO · Gemini API · Groq · OpenRouter · MCP (`@rekog/mcp-nest`) · Jest + Stryker (mutation testing)
 **Frontend:** Next.js (App Router) · TypeScript · CSS Modules · Web Audio API · Socket.IO client
 **Infra:** Docker (separate images per service) · EasyPanel
 
@@ -135,12 +186,21 @@ WITH (lists = 100);
 ```
 
 Key env vars (see `.env.example` for the full list): `DATABASE_URL`, `REDIS_HOST`/`REDIS_PORT`,
-`GEMINI_API_KEY`, `GEMINI_TEXT_MODEL`, `GEMINI_TTS_MODEL`, `AUDIO_STORAGE_DIR`,
-`CLEANUP_MAX_AGE_HOURS`, `ADMIN_CLEANUP_TOKEN`.
+`GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_TEXT_MODEL`, `GEMINI_TTS_MODEL`,
+`AUDIO_STORAGE_DIR`, `CLEANUP_MAX_AGE_HOURS`, `ADMIN_CLEANUP_TOKEN`, `MCP_ACCESS_TOKEN`,
+`MCP_DAILY_CALL_LIMIT`.
 
 Audio storage needs a real persistent volume in production — a plain container filesystem gets
 wiped on every redeploy. `AUDIO_STORAGE_DIR` should point at a mounted volume, not a path inside
 the container's own writable layer.
+
+### Testing
+
+```bash
+npm test                 # unit tests
+npm run test:cov         # with coverage
+npm run test:mutation    # Stryker - see stryker.conf.json for which modules are in scope
+```
 
 ### Frontend
 

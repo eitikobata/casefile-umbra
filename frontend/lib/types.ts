@@ -1,5 +1,5 @@
 export type CaseOrigin = 'MANUAL' | 'SIMULATION';
-export type CaseStatus = 'OPEN' | 'UNDER_REVIEW' | 'CLOSED' | 'SOLVED' | 'FAILED';
+export type CaseStatus = 'OPEN' | 'UNDER_REVIEW' | 'CLOSED' | 'SOLVED' | 'FAILED' | 'GENERATION_FAILED';
 export type EvidenceKind = 'TEXT' | 'AUDIO' | 'IMAGE';
 export type EvidenceStatus =
   | 'RAW'

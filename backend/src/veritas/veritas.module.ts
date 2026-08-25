@@ -7,5 +7,6 @@ import { EvidenceModule } from '../evidence/evidence.module';
   imports: [EvidenceModule],
   controllers: [VeritasController],
   providers: [VeritasService],
+  exports: [VeritasService],
 })
 export class VeritasModule {}

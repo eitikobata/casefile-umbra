@@ -52,6 +52,17 @@ export class CasesController {
     return { caseId: shell.id, queued: true };
   }
 
+  // "Retry" after a failed generation: wipes partial evidence and re-queues
+  // the same case id, instead of the frontend having to abandon it and
+  // create a brand new case (which orphans the failed one in the list).
+  @Post(':id/regenerate')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async regenerate(@Param('id') id: string) {
+    await this.cases.resetForRegeneration(id);
+    await this.generationQueue.add('generate-case', { caseId: id, jobKey: uuid() });
+    return { caseId: id, queued: true };
+  }
+
   // The resolution game: accuse a witness's evidence of being the lie.
   @Post(':id/accuse')
   accuse(@Param('id') id: string, @Body() dto: AccuseDto) {

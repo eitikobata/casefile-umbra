@@ -24,6 +24,12 @@ enum CaseStatus {
   CLOSED
   SOLVED // player correctly accused the lying witness
   FAILED // player used both accusation attempts incorrectly
+  GENERATION_FAILED // the async generation pipeline itself crashed - distinct
+  // from FAILED above, which is about the resolution game, not the AI
+  // pipeline. Without this, a case whose generation crashed looked
+  // identical (on reload, once the live socket event was gone) to one
+  // still generating - stuck on "Compiling dossier..." forever, no error,
+  // no way to retry.
 }
 
 enum EvidenceKind {

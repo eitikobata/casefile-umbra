@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { GeminiService } from '../gemini/gemini.service';
+import { AiRouterService } from '../ai-router/ai-router.service';
 import { EvidenceService } from '../evidence/evidence.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -9,7 +9,7 @@ const DEFAULT_QUESTION =
 @Injectable()
 export class VeritasService {
   constructor(
-    private readonly gemini: GeminiService,
+    private readonly aiRouter: AiRouterService,
     private readonly evidence: EvidenceService,
     private readonly prisma: PrismaService,
   ) {}
@@ -17,8 +17,9 @@ export class VeritasService {
   async ask(caseId: string, question?: string) {
     const finalQuestion = question?.trim() || DEFAULT_QUESTION;
 
-    // 1. embed the question
-    const queryEmbedding = await this.gemini.embedText(finalQuestion);
+    // 1. embed the question - caseId locks this to whichever provider
+    // already embedded this case's evidence, so the vectors are comparable
+    const queryEmbedding = await this.aiRouter.embedText(finalQuestion, caseId);
 
     // 2. semantic search (top-k) restricted to evidence already indexed for this case
     const matches = await this.evidence.semanticSearch(caseId, queryEmbedding, 6);
@@ -33,7 +34,7 @@ export class VeritasService {
 
     // 3. RAG: send only the chunks returned by the search, not the whole case
     const contextChunks = matches.map((m) => `(${m.sourceName ?? 'evidence'}) ${m.content}`);
-    const answer = await this.gemini.answerWithContext(finalQuestion, contextChunks);
+    const answer = await this.aiRouter.answerWithContext(finalQuestion, contextChunks);
 
     const usedEvidenceIds = matches.map((m) => m.id);
 

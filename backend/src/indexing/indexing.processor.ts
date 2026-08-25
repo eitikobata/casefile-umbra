@@ -2,7 +2,7 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { EvidenceStatus } from '@prisma/client';
-import { GeminiService } from '../gemini/gemini.service';
+import { AiRouterService } from '../ai-router/ai-router.service';
 import { EvidenceService } from '../evidence/evidence.service';
 import { EventsGateway } from '../events/events.gateway';
 
@@ -15,7 +15,7 @@ export class IndexingProcessor extends WorkerHost {
   private readonly logger = new Logger(IndexingProcessor.name);
 
   constructor(
-    private readonly gemini: GeminiService,
+    private readonly aiRouter: AiRouterService,
     private readonly evidence: EvidenceService,
     private readonly events: EventsGateway,
   ) {
@@ -34,7 +34,7 @@ export class IndexingProcessor extends WorkerHost {
     this.events.emitEvidenceUpdate(item.caseId, evidenceId, 'INDEXING');
 
     try {
-      const embedding = await this.gemini.embedText(item.content);
+      const embedding = await this.aiRouter.embedText(item.content, item.caseId);
       await this.evidence.saveEmbedding(evidenceId, embedding);
       this.events.emitEvidenceUpdate(item.caseId, evidenceId, 'INDEXED');
     } catch (err) {

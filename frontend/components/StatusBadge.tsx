@@ -14,6 +14,7 @@ const LABELS: Partial<Record<Status, string>> = {
   UNDER_REVIEW: 'UNDER REVIEW',
   CLOSED: 'CLOSED',
   SOLVED: 'SOLVED',
+  GENERATION_FAILED: 'GENERATION FAILED',
 };
 
 const TONES: Partial<Record<Status, 'idle' | 'active' | 'done' | 'failed'>> = {
@@ -27,6 +28,7 @@ const TONES: Partial<Record<Status, 'idle' | 'active' | 'done' | 'failed'>> = {
   UNDER_REVIEW: 'done',
   CLOSED: 'idle',
   SOLVED: 'done',
+  GENERATION_FAILED: 'failed',
 };
 
 export function StatusBadge({ status }: { status: Status }) {
