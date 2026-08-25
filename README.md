@@ -11,6 +11,8 @@ reason over a growing pile of case-specific evidence without either drowning its
 answering from memory instead of from the actual file? The answer here is the same one production
 RAG systems use — embed, index, retrieve, then generate only from what retrieval returns.
 
+Live demo at https://umbra.eitikobata.com/
+
 ---
 
 ## What it does
