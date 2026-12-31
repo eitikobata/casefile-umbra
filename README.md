@@ -11,7 +11,9 @@ reason over a growing pile of case-specific evidence without either drowning its
 answering from memory instead of from the actual file? The answer here is the same one production
 RAG systems use — embed, index, retrieve, then generate only from what retrieval returns.
 
-Live demo at https://umbra.eitikobata.com/
+**Live demo:** [umbra.eitikobata.com](https://umbra.eitikobata.com) — hit **Generate case** and the whole pipeline runs in front of you.
+
+![A generated case: two written testimonies and an audio log, all indexed](docs/case.jpg)
 
 ---
 
@@ -33,6 +35,20 @@ Live demo at https://umbra.eitikobata.com/
    you watch the case assemble itself instead of staring at a spinner.
 6. The same archive is also queryable by any MCP client, over a small read-only tool server — see
    [MCP Server](#mcp-server) below.
+
+## A case, end to end
+
+![The case index](docs/index.jpg)
+
+The scene photo goes through RETINA, which writes the forensic report that gets indexed as evidence:
+
+![RETINA forensic scan of the scene photo](docs/retina.jpg)
+
+Once you think you caught the contradiction, you accuse a witness and the department checks your work:
+
+![Verdict after accusing the witness whose account didn't hold](docs/verdict.jpg)
+
+---
 
 ## The lore, and what it's actually doing
 
@@ -101,14 +117,32 @@ providers absorb everything that can be done elsewhere.
 
 ## Architecture
 
-```
-                     ┌─────────────┐
-   Next.js  ───────▶ │   NestJS    │ ───▶ Postgres + pgvector
-  (App Router)       │   backend   │ ───▶ Redis (BullMQ queues + MCP rate limiting)
-                     └─────────────┘ ───▶ Groq / OpenRouter / Gemini (AI, with fallback)
-                            │
-                            ├──▶ Socket.IO ──▶ live pipeline status back to the browser
-                            └──▶ /mcp ──▶ read-only tools for external MCP clients
+```mermaid
+flowchart LR
+  UI["Next.js<br/>(App Router)"] -->|HTTP: enqueue and return| API
+  subgraph Backend["NestJS backend"]
+    API["REST API"]
+    subgraph Queues["BullMQ queues, one worker each"]
+      GEN["Case generation"]
+      ECHO["ECHO<br/>witness audio (TTS)"]
+      IDX["Indexing<br/>embeddings"]
+      VER["VERITAS<br/>contradiction analysis"]
+      CLEAN["Cleanup sweep<br/>(daily)"]
+    end
+    ROUTER["AI router<br/>budget + fallback"]
+    MCP["/mcp<br/>read-only tools"]
+    WS["Socket.IO gateway"]
+  end
+  API --> GEN --> ECHO --> IDX --> VER
+  GEN & ECHO & VER --> ROUTER
+  ROUTER --> GROQ[Groq] & OR[OpenRouter] & GEM[Gemini]
+  IDX --> PG[("Postgres + pgvector")]
+  GEN & VER --> PG
+  ECHO --> VOL[("Audio volume<br/>(persistent)")]
+  CLEAN --> PG & VOL
+  Queues -.->|stage status| WS -->|live pipeline status| UI
+  EXT["External MCP clients"] -->|shared token, daily cap| MCP --> PG
+  Backend --- REDIS[("Redis<br/>queues + MCP rate limit")]
 ```
 
 Each pipeline stage — case generation, ECHO (audio), indexing, VERITAS (analysis), and a scheduled

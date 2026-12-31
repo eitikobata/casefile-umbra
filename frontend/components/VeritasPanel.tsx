@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { api, ApiError } from '@/lib/api';
 import styles from './VeritasPanel.module.css';
 
@@ -66,7 +68,12 @@ export function VeritasPanel({ caseId, disabled }: VeritasPanelProps) {
 
       {error && <p className={styles.error}>ERROR // {error}</p>}
 
-      {answer && <p className={styles.answer}>{answer}</p>}
+      {answer && (
+        // VERITAS answers in markdown (headings, lists, tables); render it instead of showing the raw syntax.
+        <div className={styles.answer}>
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{answer}</ReactMarkdown>
+        </div>
+      )}
     </div>
   );
 }

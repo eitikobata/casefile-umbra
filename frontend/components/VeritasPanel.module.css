@@ -39,8 +39,66 @@
   font-size: 0.92rem;
   line-height: 1.65;
   color: var(--text-primary);
-  white-space: pre-wrap;
   border-top: 1px solid var(--border-hairline);
   padding-top: 0.75rem;
   margin: 0;
+}
+
+.answer > :first-child {
+  margin-top: 0;
+}
+
+.answer p,
+.answer ul,
+.answer ol {
+  margin: 0 0 0.75rem;
+}
+
+.answer ul,
+.answer ol {
+  padding-left: 1.2rem;
+}
+
+.answer h1,
+.answer h2,
+.answer h3,
+.answer h4 {
+  font-family: var(--font-display, var(--font-body));
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cyan-glow);
+  margin: 1rem 0 0.5rem;
+}
+
+.answer strong {
+  color: var(--cyan-glow);
+  font-weight: 600;
+}
+
+.answer table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+}
+
+.answer th,
+.answer td {
+  border: 1px solid var(--border-hairline);
+  padding: 0.4rem 0.55rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.answer th {
+  background: var(--bg-panel-raised);
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.answer code {
+  font-size: 0.85em;
+  background: var(--bg-panel-raised);
+  padding: 0.05rem 0.3rem;
 }
