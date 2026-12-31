@@ -44,6 +44,10 @@ The scene photo goes through RETINA, which writes the forensic report that gets 
 
 ![RETINA forensic scan of the scene photo](docs/retina.jpg)
 
+VERITAS answers only from what retrieval returns, cites the evidence by number and flags where witnesses disagree:
+
+![VERITAS analysis: case summary, testimony table and the crate-colour inconsistency](docs/veritas.jpg)
+
 Once you think you caught the contradiction, you accuse a witness and the department checks your work:
 
 ![Verdict after accusing the witness whose account didn't hold](docs/verdict.jpg)
